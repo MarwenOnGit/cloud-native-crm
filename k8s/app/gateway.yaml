@@ -45,8 +45,9 @@ spec:
             # Keep answering while the network stops sending requests to this pod
             preStop: { sleep: { seconds: 5 } }
           resources:
-            requests: { cpu: 100m, memory: 96Mi }
-            limits: { cpu: 500m, memory: 256Mi }
+            # Room to absorb a peak until the autoscaler has added pods
+            requests: { cpu: 200m, memory: 96Mi }
+            limits: { cpu: "1", memory: 256Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

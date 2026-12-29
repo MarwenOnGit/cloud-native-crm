@@ -61,4 +61,5 @@ wait_for "it comes back without restarting anything else" "[ \"\$(dashboard)\" =
 dc restart --timeout 5 postgres
 wait_for "services reconnect after a database restart" "[ \"\$(dashboard)\" = '$before' ]"
 
-docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' $(dc ps -q)
+mapfile -t containers < <(dc ps -q)
+docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' "${containers[@]}"

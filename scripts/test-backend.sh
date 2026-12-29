@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Lint, then run every backend suite in parallel. Each suite has its own database.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 status=0
 
 uv run --all-packages ruff check . && uv run --all-packages ruff format --check . || status=1
 
-suites=(libs/common gateway services/customer services/contact services/deal services/activity tests)
+suites=(libs/common gateway scripts services/customer services/contact services/deal services/activity tests)
 declare -A pids
 for suite in "${suites[@]}"; do
   path=$suite

@@ -1,0 +1,108 @@
+
+== Pods, services and storage
+NAME                                    READY   STATUS    RESTARTS   AGE
+pod/activity-service-64d749c6fd-jvldv   1/1     Running   0          19m
+pod/activity-service-64d749c6fd-l28kg   1/1     Running   0          19m
+pod/contact-service-dd8fdfb86-7db9t     1/1     Running   0          19m
+pod/contact-service-dd8fdfb86-kflqt     1/1     Running   0          19m
+pod/customer-service-7cf77fdbd7-98kfh   1/1     Running   0          7m30s
+pod/customer-service-7cf77fdbd7-whtwd   1/1     Running   0          19m
+pod/deal-service-787c467fc8-hrnsb       1/1     Running   0          3m22s
+pod/deal-service-787c467fc8-txz6h       1/1     Running   0          3m16s
+pod/frontend-567b9c8459-gjwmb           1/1     Running   0          19m
+pod/frontend-567b9c8459-x4466           1/1     Running   0          19m
+pod/gateway-658d6dbb8-58qd5             1/1     Running   0          13m
+pod/gateway-658d6dbb8-z79kw             1/1     Running   0          13m
+pod/postgres-0                          1/1     Running   0          7m16s
+
+NAME                       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/activity-service   ClusterIP   10.96.114.209   <none>        8004/TCP   30m
+service/contact-service    ClusterIP   10.96.59.189    <none>        8002/TCP   30m
+service/customer-service   ClusterIP   10.96.199.194   <none>        8001/TCP   30m
+service/deal-service       ClusterIP   10.96.121.234   <none>        8003/TCP   30m
+service/frontend           ClusterIP   10.96.79.93     <none>        8080/TCP   30m
+service/gateway            ClusterIP   10.96.58.183    <none>        8000/TCP   30m
+service/postgres           ClusterIP   10.96.223.217   <none>        5432/TCP   34m
+
+NAME                            CLASS     HOSTS   ADDRESS   PORTS   AGE
+ingress.networking.k8s.io/crm   traefik   *                 80      30m
+
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-8503fcd2-6f6f-4165-9a6b-e0dcc5df9c8a   1Gi        RWO            standard       <unset>                 34m
+PASS every pod is ready
+
+== Application through the Ingress
+PASS frontend: pages and assets are served
+.....s                                                                   [100%]
+5 passed, 1 skipped in 0.54s
+  customer-service -> 10.96.199.194
+  deal-service.crm.svc.cluster.local -> 10.96.121.234
+  postgres -> 10.96.223.217
+PASS services find each other by name
+
+== Autoscaling
+NAME           REFERENCE                 TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+deal-service   Deployment/deal-service   cpu: 1%/70%   2         5         2          26m
+gateway        Deployment/gateway        cpu: 1%/70%   2         5         2          30m
+NAME           REFERENCE                 TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+deal-service   Deployment/deal-service   cpu: 99%/70%    2         5         5          27m
+gateway        Deployment/gateway        cpu: 115%/70%   2         5         5          31m
+{"requests": 9000, "failed": 5, "p95_ms": 209.9, "answers": {"200": 8995, "504": 5}}
+PASS gateway and deal-service went from 2 replicas to more under load
+
+== Network policies
+PASS deal-service reaches PostgreSQL, the frontend does not
+
+== Scaling
+deployment.apps/contact-service scaled
+deployment "contact-service" successfully rolled out
+  10.244.0.73
+  10.244.0.84
+  10.244.0.164
+  10.244.0.165
+PASS 4 replicas, all behind the same service
+deployment.apps/contact-service scaled
+
+== Rolling update to 0.1.1, then rollback, under load
+deployment.apps/deal-service image updated
+deployment "deal-service" successfully rolled out
+  {"status":"ok","version":"0.1.1"}
+Warning: resource deployments/deal-service was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/deal-service rolled back
+deployment "deal-service" successfully rolled out
+14        <none>
+16        <none>
+17        <none>
+
+{"requests": 1050, "failed": 0, "p95_ms": 18.6, "answers": {"200": 1050}}
+PASS no failed request during the update and the rollback
+
+== Recovery after deleting pods
+pod "customer-service-7cf77fdbd7-98kfh" deleted from crm namespace
+deployment "customer-service" successfully rolled out
+  replaced in about 8 s
+{"requests": 450, "failed": 0, "p95_ms": 22.3, "answers": {"200": 450}}
+PASS a deleted service pod is replaced, no failed request
+pod "postgres-0" deleted from crm namespace
+partitioned roll out complete: 1 new pods have been updated...
+PASS the database pod was deleted, its data is still there ("total":8)
+
+== Resources used
+NAME                                CPU(cores)   MEMORY(bytes)   
+activity-service-64d749c6fd-jvldv   13m          75Mi            
+activity-service-64d749c6fd-l28kg   3m           78Mi            
+contact-service-dd8fdfb86-7db9t     3m           80Mi            
+contact-service-dd8fdfb86-kflqt     4m           80Mi            
+customer-service-7cf77fdbd7-whtwd   12m          75Mi            
+deal-service-787c467fc8-5prvr       16m          74Mi            
+deal-service-787c467fc8-btbdv       15m          74Mi            
+deal-service-787c467fc8-d4jzx       18m          74Mi            
+deal-service-787c467fc8-l6fc9       99m          76Mi            
+deal-service-787c467fc8-xplft       27m          75Mi            
+frontend-567b9c8459-gjwmb           1m           13Mi            
+frontend-567b9c8459-x4466           1m           13Mi            
+gateway-658d6dbb8-58qd5             21m          50Mi            
+gateway-658d6dbb8-7qfck             8m           46Mi            
+gateway-658d6dbb8-z79kw             3m           50Mi            
+postgres-0                          31m          97Mi            
+exit 0

@@ -4,7 +4,7 @@ metadata:
   name: deal-service
   labels: { app: deal-service }
 spec:
-  replicas: 2
+  # No replicas here: the autoscaler below owns that number
   revisionHistoryLimit: 5
   selector:
     matchLabels: { app: deal-service, track: stable }
@@ -64,8 +64,9 @@ spec:
             # Keep answering while the network stops sending requests to this pod
             preStop: { sleep: { seconds: 5 } }
           resources:
-            requests: { cpu: 50m, memory: 96Mi }
-            limits: { cpu: 500m, memory: 256Mi }
+            # Room to absorb a peak until the autoscaler has added pods
+            requests: { cpu: 200m, memory: 96Mi }
+            limits: { cpu: "1", memory: 256Mi }
           securityContext: *container
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
@@ -83,3 +84,19 @@ spec:
   selector: { app: deal-service }
   ports:
     - { name: http, port: 8003, targetPort: http }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: deal-service
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: deal-service }
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 60 }
