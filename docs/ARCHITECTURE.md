@@ -112,7 +112,38 @@ from lists, stays readable by ID, and cannot receive new records.
 **Request IDs:** the gateway creates `X-Request-ID` (or keeps a valid incoming one) and it is
 forwarded on every call and written in every log line.
 
-## 5. API contracts
+## 5. What makes this platform different
+
+Most monitoring says "the error rate is 12%". This one says what that means for the business, and
+acts on it.
+
+**1. An outage has a price.** deal-service publishes the value of its deals
+(`crm_deals_value_tnd`). The gateway counts failed calls to each service
+(`crm_upstream_requests_total`), so failures are counted even when the service is gone.
+Prometheus combines them:
+
+```
+dinars exposed = last known value of open deals x share of deal calls that fail
+```
+
+It is an exposure, not a loss: the deals are not gone, sales staff cannot work on them. Alerts are
+ordered by this figure.
+
+**2. A bad release cancels itself.** A new version first runs as one canary pod next to the stable
+ones. A release script compares the two in Prometheus (error rate, latency), then promotes the
+canary or removes it, and writes down why, including the dinars exposed meanwhile. With too little
+traffic to judge, it does not promote.
+
+**How it will be proved:** a deliberately faulty version is released on the running cluster, and the
+recorded decision goes to `docs/evidence/`.
+
+| Part | Phase | State |
+|---|---|---|
+| Business and upstream metrics | 2 | Built and tested |
+| Canary next to stable | 4 | Planned |
+| Exposure query, alert, dashboard, release script, faulty release | 5 | Planned |
+
+## 6. API contracts
 
 Paths below are on the service. Through the gateway they are prefixed with `/api`.
 Each service publishes OpenAPI docs at `/docs`.
@@ -140,7 +171,7 @@ after creation. Errors are `{"detail": ...}`: 404 not found, 422 invalid, 503 or
 Operational endpoints on every backend: `/health/live` (process is up), `/health/ready` (database
 reachable; the gateway has no database, so it is ready when it is up), `/metrics`.
 
-## 6. Environment variables
+## 7. Environment variables
 
 | Variable | Used by | Example |
 |---|---|---|
@@ -152,7 +183,7 @@ reachable; the gateway has no database, so it is ready when it is up), `/metrics
 | `HTTP_TIMEOUT_SECONDS` | gateway (default 5), contact, deal, activity (default 2) | `2` |
 | `LOG_LEVEL` | all backends | `INFO` |
 
-## 7. Repository
+## 8. Repository
 
 ```
 frontend/                      React application
@@ -169,7 +200,7 @@ docs/{diagrams,evidence}/
 report/  presentation/         Phase 7
 ```
 
-## 8. Risks
+## 9. Risks
 
 | Risk | Mitigation |
 |---|---|
@@ -179,7 +210,7 @@ report/  presentation/         Phase 7
 | Commands hitting another local cluster | Dedicated `crm` cluster; explicit `--context kind-crm` |
 | Evidence not matching the code | Captured from the running system, stored in `docs/evidence/` |
 
-## 9. Roadmap
+## 10. Roadmap
 
 Phases and exit checks are in [`SPEC.md`](SPEC.md). Order: architecture, application, Docker,
 Kubernetes, monitoring, CI/CD, report and presentation. Each one ends with an approval.
