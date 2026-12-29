@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contact-service
+  labels: { app: contact-service }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: { app: contact-service, track: stable }
+  strategy:
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: contact-service, tier: service, track: stable }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # Replicas may start together: the migration takes a database lock
+        - name: migrate
+          image: crm/contact-service:0.1.0
+          command: [alembic, upgrade, head]
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: contact-db, key: password } }
+            - name: DATABASE_URL
+              value: postgresql+psycopg://contact:$(DB_PASSWORD)@postgres:5432/contact_db
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: &container
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: contact-service
+          image: crm/contact-service:0.1.0
+          ports:
+            - { name: http, containerPort: 8002 }
+          envFrom:
+            - configMapRef: { name: crm-config }
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: contact-db, key: password } }
+            - name: DATABASE_URL
+              value: postgresql+psycopg://contact:$(DB_PASSWORD)@postgres:5432/contact_db
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 1
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Keep answering while the network stops sending requests to this pod
+            preStop: { sleep: { seconds: 5 } }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: *container
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contact-service
+  labels: { app: contact-service }
+spec:
+  # Stable and canary pods both match
+  selector: { app: contact-service }
+  ports:
+    - { name: http, port: 8002, targetPort: http }

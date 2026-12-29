@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: crm
+resources:
+  - ../../docker/postgres
+  - postgres.yaml
+  - customer-service.yaml
+  - contact-service.yaml
+  - deal-service.yaml
+  - activity-service.yaml
+  - gateway.yaml
+  - frontend.yaml
+  - ingress.yaml
+  - network-policies.yaml
+# The generated name contains a hash: changing a value restarts the pods that use it.
+configMapGenerator:
+  - name: crm-config
+    literals:
+      - CUSTOMER_SERVICE_URL=http://customer-service:8001
+      - CONTACT_SERVICE_URL=http://contact-service:8002
+      - DEAL_SERVICE_URL=http://deal-service:8003
+      - ACTIVITY_SERVICE_URL=http://activity-service:8004
+      - HTTP_TIMEOUT_SECONDS=2
+      - LOG_LEVEL=INFO

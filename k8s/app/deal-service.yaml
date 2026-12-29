@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deal-service
+  labels: { app: deal-service }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: { app: deal-service, track: stable }
+  strategy:
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: deal-service, tier: service, track: stable }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # Replicas may start together: the migration takes a database lock
+        - name: migrate
+          image: crm/deal-service:0.1.0
+          command: [alembic, upgrade, head]
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: deal-db, key: password } }
+            - name: DATABASE_URL
+              value: postgresql+psycopg://deal:$(DB_PASSWORD)@postgres:5432/deal_db
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: &container
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: deal-service
+          image: crm/deal-service:0.1.0
+          ports:
+            - { name: http, containerPort: 8003 }
+          envFrom:
+            - configMapRef: { name: crm-config }
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: deal-db, key: password } }
+            - name: DATABASE_URL
+              value: postgresql+psycopg://deal:$(DB_PASSWORD)@postgres:5432/deal_db
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 1
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          lifecycle:
+            # Keep answering while the network stops sending requests to this pod
+            preStop: { sleep: { seconds: 5 } }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext: *container
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deal-service
+  labels: { app: deal-service }
+spec:
+  # Stable and canary pods both match
+  selector: { app: deal-service }
+  ports:
+    - { name: http, port: 8003, targetPort: http }
