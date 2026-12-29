@@ -1,0 +1,32 @@
+[project]
+name = "cloud-native-crm"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8", "testcontainers==4.16.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["libs/common", "gateway", "services/*"]
+
+[tool.uv.sources]
+crm-common = { workspace = true }
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib -q"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+# Depends() in defaults is the FastAPI idiom
+flake8-bugbear.extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["S101"]
+"tests/*" = ["S101"]
