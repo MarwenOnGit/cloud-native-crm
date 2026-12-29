@@ -1,0 +1,10 @@
+# Only what the backend images need
+*
+!pyproject.toml
+!uv.lock
+!libs
+!gateway
+!services
+**/tests
+**/__pycache__
+**/Dockerfile

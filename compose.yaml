@@ -1,0 +1,137 @@
+name: crm
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  # Only entry point. Plays the role of the Kubernetes Ingress.
+  proxy:
+    <<: *hardened
+    image: traefik:v3.8.3
+    ports: ["127.0.0.1:${HTTP_PORT:-8080}:80"]
+    volumes: ["./docker/traefik:/etc/traefik:ro"]
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck"]
+      interval: 10s
+      start_period: 10s
+      start_interval: 1s
+
+  frontend:
+    <<: *hardened
+    image: crm/frontend:${VERSION:-0.1.0}
+    build: ./frontend
+    networks: [edge]
+
+  gateway:
+    <<: *hardened
+    image: crm/gateway:${VERSION:-0.1.0}
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    environment:
+      CUSTOMER_SERVICE_URL: http://customer-service:8001
+      CONTACT_SERVICE_URL: http://contact-service:8002
+      DEAL_SERVICE_URL: http://deal-service:8003
+      ACTIVITY_SERVICE_URL: http://activity-service:8004
+      HTTP_TIMEOUT_SECONDS: "5"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [edge, services]
+
+  customer-service:
+    <<: *hardened
+    image: crm/customer-service:${VERSION:-0.1.0}
+    build: { context: ., dockerfile: services/customer/Dockerfile }
+    command: sh -c "alembic upgrade head && exec uvicorn customer_service.main:app --host 0.0.0.0 --port 8001"
+    environment:
+      DATABASE_URL: postgresql+psycopg://customer:${CUSTOMER_DB_PASSWORD}@postgres:5432/customer_db
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [services, data]
+
+  contact-service:
+    <<: *hardened
+    image: crm/contact-service:${VERSION:-0.1.0}
+    build: { context: ., dockerfile: services/contact/Dockerfile }
+    command: sh -c "alembic upgrade head && exec uvicorn contact_service.main:app --host 0.0.0.0 --port 8002"
+    environment:
+      DATABASE_URL: postgresql+psycopg://contact:${CONTACT_DB_PASSWORD}@postgres:5432/contact_db
+      CUSTOMER_SERVICE_URL: http://customer-service:8001
+      HTTP_TIMEOUT_SECONDS: "2"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [services, data]
+
+  deal-service:
+    <<: *hardened
+    image: crm/deal-service:${VERSION:-0.1.0}
+    build: { context: ., dockerfile: services/deal/Dockerfile }
+    command: sh -c "alembic upgrade head && exec uvicorn deal_service.main:app --host 0.0.0.0 --port 8003"
+    environment:
+      DATABASE_URL: postgresql+psycopg://deal:${DEAL_DB_PASSWORD}@postgres:5432/deal_db
+      CUSTOMER_SERVICE_URL: http://customer-service:8001
+      HTTP_TIMEOUT_SECONDS: "2"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [services, data]
+
+  activity-service:
+    <<: *hardened
+    image: crm/activity-service:${VERSION:-0.1.0}
+    build: { context: ., dockerfile: services/activity/Dockerfile }
+    command: sh -c "alembic upgrade head && exec uvicorn activity_service.main:app --host 0.0.0.0 --port 8004"
+    environment:
+      DATABASE_URL: postgresql+psycopg://activity:${ACTIVITY_DB_PASSWORD}@postgres:5432/activity_db
+      CUSTOMER_SERVICE_URL: http://customer-service:8001
+      HTTP_TIMEOUT_SECONDS: "2"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [services, data]
+
+  postgres:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+      CUSTOMER_DB_PASSWORD: ${CUSTOMER_DB_PASSWORD:?missing in .env}
+      CONTACT_DB_PASSWORD: ${CONTACT_DB_PASSWORD:?missing in .env}
+      DEAL_DB_PASSWORD: ${DEAL_DB_PASSWORD:?missing in .env}
+      ACTIVITY_DB_PASSWORD: ${ACTIVITY_DB_PASSWORD:?missing in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      # Over TCP: the temporary server used for initialisation only listens on a socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  # Demo data: docker compose run --rm seed
+  seed:
+    image: crm/gateway:${VERSION:-0.1.0}
+    profiles: [tools]
+    command: python /seed.py http://gateway:8000
+    volumes: ["./scripts/seed.py:/seed.py:ro"]
+    networks: [edge]
+
+networks:
+  edge:
+  # No route to the internet from these two
+  services:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
