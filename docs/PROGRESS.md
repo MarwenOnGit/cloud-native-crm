@@ -39,4 +39,32 @@ Verified on 2026-12-30 with `./scripts/check-compose.sh` (output in `docs/eviden
 - About 416 MiB of memory for the whole application, idle.
 - In headless Chrome on port 8080: dashboard charts and pipeline load, no console errors.
 
-## Next: Phase 4, Kubernetes
+## Phase 4: Kubernetes - done
+Built: `k8s/` (application, Traefik, metrics-server), `scripts/k8s-up.sh`, `docs/KUBERNETES.md`.
+
+Verified on 2026-12-30 with `./scripts/check-k8s.sh` (output in `docs/evidence/phase-4-kubernetes.txt`):
+- Every pod ready; application, service names and network rules work.
+- Rolling update and rollback: 1,050 requests, none failed. Service pod deleted: 450 requests, none failed.
+- PostgreSQL pod deleted: the data is still there.
+- 150 requests per second: gateway and deal-service go from 2 to 5 replicas; 5 of 9,000 requests failed.
+
+Problems solved, worth telling at the presentation:
+- New pods received nothing: kept-alive connections. One connection per call now.
+- Requests failing after exactly 5 seconds while pods changed: connections that never opened. They are
+  now given up after 1 second and tried twice more. The lost DNS packet is the likely cause, not a proven one.
+- CPU limit of half a core throttled the busiest pods: limit raised to one core.
+
+## Phase 5: Monitoring - done
+Built: `monitoring/` (Prometheus, Grafana with two dashboards, exporters, nine alerts, rule tests),
+`scripts/release.py`, `demo/releases/`, `docs/MONITORING.md`.
+
+Verified on 2026-12-30 (output in `docs/evidence/phase-5-*.txt` and `docs/evidence/releases/`):
+- `./scripts/check-monitoring.sh`: every target up, every panel has data under load, no alert while
+  everything works, deal-service stopped is priced at 152,800 TND and alerted, alerts clear after repair.
+- `./scripts/demo-release.sh`: 0.2.0 cancelled after 10 seconds, 0.2.1 promoted after 45 seconds.
+
+Problems solved:
+- `DatabaseDown` fired all the time: `pg_up or vector(0)` kept both sides. The check now also requires silence.
+- Grafana ran out of memory at 512 MiB: limit raised to 1 GiB.
+- Memory panels counted deleted pods for 5 minutes: `track_timestamps_staleness`.
+

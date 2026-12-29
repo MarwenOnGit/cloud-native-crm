@@ -80,6 +80,11 @@ flowchart LR
 | activity-service | 8004 | `activity_db` | PostgreSQL, customer-service | Creating returns 503; everything else works |
 | PostgreSQL | 5432 | storage | volume | Services become not ready and recover on their own |
 
+On Kubernetes, every stateless component runs at least two replicas. The gateway and deal-service grow
+to five when their CPU use passes 70% of what they request. PostgreSQL is a single StatefulSet pod:
+Kubernetes restarts it, but the application waits meanwhile. Network policies refuse every connection
+that is not in the diagram. Commands and object list: [`KUBERNETES.md`](KUBERNETES.md).
+
 In Docker Compose, a Traefik container named `proxy` plays the role of the Ingress, with the same two
 routes. It is the only published port, on `127.0.0.1`. Three networks separate the entry (`edge`), the
 `services` and the `data`: the gateway and the frontend cannot reach PostgreSQL.
@@ -116,6 +121,12 @@ from lists, stays readable by ID, and cannot receive new records.
 **Request IDs:** the gateway creates `X-Request-ID` (or keeps a valid incoming one) and it is
 forwarded on every call and written in every log line.
 
+**Every call opens a new connection.** Kubernetes shares connections between pods, not requests: a
+reused connection would send everything to the same pod, and a new or canary pod would receive
+nothing. The connection gets 1 second and two more tries, because a lost DNS packet otherwise costs
+5 seconds. Retrying is safe there, since nothing has been sent yet. The cost is a DNS lookup per call,
+acceptable at this scale.
+
 ## 5. What makes this platform different
 
 Most monitoring says "the error rate is 12%". This one says what that means for the business, and
@@ -130,22 +141,18 @@ Prometheus combines them:
 dinars exposed = last known value of open deals x share of deal calls that fail
 ```
 
-It is an exposure, not a loss: the deals are not gone, sales staff cannot work on them. Alerts are
-ordered by this figure.
+It is an exposure, not a loss: the deals are not gone, sales staff cannot work on them. Above
+5,000 TND for 15 seconds, the `DealsExposed` alert fires, with the amount in its text.
 
 **2. A bad release cancels itself.** A new version first runs as one canary pod next to the stable
 ones. A release script compares the two in Prometheus (error rate, latency), then promotes the
 canary or removes it, and writes down why, including the dinars exposed meanwhile. With too little
 traffic to judge, it does not promote.
 
-**How it will be proved:** a deliberately faulty version is released on the running cluster, and the
-recorded decision goes to `docs/evidence/`.
-
-| Part | Phase | State |
-|---|---|---|
-| Business and upstream metrics | 2 | Built and tested |
-| Canary next to stable | 4 | Planned |
-| Exposure query, alert, dashboard, release script, faulty release | 5 | Planned |
+**Proof:** `scripts/check-monitoring.sh` stops deal-service and checks the price, the alert and the
+repair. `scripts/demo-release.sh` releases a deliberately faulty version, then its correction. Their
+output and the recorded decisions are in [`evidence/`](evidence/). How it works in detail, and its
+limits: [`MONITORING.md`](MONITORING.md).
 
 ## 6. API contracts
 
@@ -172,7 +179,7 @@ Each service publishes OpenAPI docs at `/docs`.
 All objects also have `id` (UUID), `created_at` and `updated_at`. `customer_id` cannot be changed
 after creation. Errors are `{"detail": ...}`: 404 not found, 422 invalid, 503 or 504 dependency.
 
-Operational endpoints on every backend: `/health/live` (process is up), `/health/ready` (database
+Operational endpoints on every backend: `/health/live` (process is up, running version), `/health/ready` (database
 reachable; the gateway has no database, so it is ready when it is up), `/metrics`.
 
 ## 7. Environment variables
@@ -187,6 +194,8 @@ reachable; the gateway has no database, so it is ready when it is up), `/metrics
 | `HTTP_TIMEOUT_SECONDS` | gateway (default 5), contact, deal, activity (default 2) | `2` |
 | `LOG_LEVEL` | all backends | `INFO` |
 | `POSTGRES_PASSWORD`, `CUSTOMER_DB_PASSWORD`, `CONTACT_DB_PASSWORD`, `DEAL_DB_PASSWORD`, `ACTIVITY_DB_PASSWORD` | PostgreSQL at first start; Compose also builds each `DATABASE_URL` from them | see `.env.example` |
+| `MONITORING_DB_PASSWORD` | PostgreSQL at first start, optional: creates the read-only `monitoring` user | set by `k8s-up.sh` |
+| `APP_VERSION` | all backends, set when the image is built | `0.1.0` |
 | `HTTP_PORT`, `VERSION` | Compose only: published port and image tag | `8080`, `0.1.0` |
 
 ## 8. Repository
@@ -198,13 +207,15 @@ services/{customer,contact,deal,activity}/
 libs/common/                   shared technical code
 compose.yaml                   whole application in Docker
 docker/                        PostgreSQL and Traefik configuration
-k8s/                           Phase 4
-monitoring/                    Phase 5
-.github/workflows/             Phase 6
+k8s/                           cluster, application, Ingress controller, metrics-server
+monitoring/                    Prometheus, Grafana, exporters, rules and dashboards
+demo/releases/                 the faulty version and its correction
+.github/workflows/             CI/CD
 tests/                         tests through the gateway
-scripts/                       run and test helpers
-docs/{diagrams,evidence}/
-report/  presentation/         Phase 7
+scripts/                       run, deploy, release and check
+docs/diagrams/                 diagrams of the report (TikZ)
+docs/evidence/                 output of the checks, screenshots, release decisions
+report/  presentation/         French report (LaTeX) and slides (PowerPoint)
 ```
 
 ## 9. Risks

@@ -33,5 +33,9 @@ Run from the repository root.
 - Run locally: `uv run python scripts/stack.py`, then `npm --prefix frontend run dev`, then `uv run python scripts/seed.py`
 - Docker: `docker compose up --build --wait` (http://localhost:8080), `docker compose run --rm seed`
 - Docker exit check, separate project `crm-check`: `./scripts/check-compose.sh`
+- Configuration checks: `./scripts/check-config.sh`
+- Kubernetes and monitoring: `./scripts/k8s-up.sh`, then `uv run --all-packages python scripts/seed.py http://127.0.0.1:8081`
+- Exit checks on the cluster, one at a time: `./scripts/check-k8s.sh`, `./scripts/check-monitoring.sh`, `./scripts/demo-release.sh`
+- Release a version: `uv run --all-packages python scripts/release.py deal-service <version>`
 - Report: `tectonic report/rapport.tex`
 - New migration: in `services/<name>`, with `DATABASE_URL` set, `uv run alembic revision --autogenerate -m "<what>"`
