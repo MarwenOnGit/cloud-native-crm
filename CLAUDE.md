@@ -31,5 +31,7 @@ Run from the repository root.
 - Backend lint and tests (needs Docker): `./scripts/test-backend.sh`
 - Frontend: `npm --prefix frontend run lint`, `npm --prefix frontend test`, `npm --prefix frontend run build`
 - Run locally: `uv run python scripts/stack.py`, then `npm --prefix frontend run dev`, then `uv run python scripts/seed.py`
+- Docker: `docker compose up --build --wait` (http://localhost:8080), `docker compose run --rm seed`
+- Docker exit check, separate project `crm-check`: `./scripts/check-compose.sh`
 - Report: `tectonic report/rapport.tex`
 - New migration: in `services/<name>`, with `DATABASE_URL` set, `uv run alembic revision --autogenerate -m "<what>"`

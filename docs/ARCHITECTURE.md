@@ -80,6 +80,10 @@ flowchart LR
 | activity-service | 8004 | `activity_db` | PostgreSQL, customer-service | Creating returns 503; everything else works |
 | PostgreSQL | 5432 | storage | volume | Services become not ready and recover on their own |
 
+In Docker Compose, a Traefik container named `proxy` plays the role of the Ingress, with the same two
+routes. It is the only published port, on `127.0.0.1`. Three networks separate the entry (`edge`), the
+`services` and the `data`: the gateway and the frontend cannot reach PostgreSQL.
+
 `libs/common` holds technical plumbing shared by the backends (logging, metrics, health,
 database session, customer check). It contains no business rules or tables.
 
@@ -182,6 +186,8 @@ reachable; the gateway has no database, so it is ready when it is up), `/metrics
 | `ACTIVITY_SERVICE_URL` | gateway | `http://activity-service:8004` |
 | `HTTP_TIMEOUT_SECONDS` | gateway (default 5), contact, deal, activity (default 2) | `2` |
 | `LOG_LEVEL` | all backends | `INFO` |
+| `POSTGRES_PASSWORD`, `CUSTOMER_DB_PASSWORD`, `CONTACT_DB_PASSWORD`, `DEAL_DB_PASSWORD`, `ACTIVITY_DB_PASSWORD` | PostgreSQL at first start; Compose also builds each `DATABASE_URL` from them | see `.env.example` |
+| `HTTP_PORT`, `VERSION` | Compose only: published port and image tag | `8080`, `0.1.0` |
 
 ## 8. Repository
 
@@ -190,7 +196,8 @@ frontend/                      React application
 gateway/                       API gateway
 services/{customer,contact,deal,activity}/
 libs/common/                   shared technical code
-compose.yaml                   Phase 3
+compose.yaml                   whole application in Docker
+docker/                        PostgreSQL and Traefik configuration
 k8s/                           Phase 4
 monitoring/                    Phase 5
 .github/workflows/             Phase 6

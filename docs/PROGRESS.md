@@ -5,15 +5,12 @@
 - Design in `docs/ARCHITECTURE.md`.
 
 ## Decisions
+- Deadline: Thursday 2026-12-31. Module: Administration système.
 - No authentication: not in the specification; listed as a limitation.
 - Report in French, on the ENIT template reused from the Big Data project. Code and repository docs in English.
 - Distinctive feature: outages priced in dinars, and releases that cancel themselves (ARCHITECTURE.md, section 5).
 
-## Open questions
-- Deadline.
-- Exact module name for the cover page (currently "Administration système", a guess).
-
-## Phase 2: Application - done, waiting for approval
+## Phase 2: Application - done (approved 2026-12-29)
 Built: four services with migrations, gateway, frontend, demo data, local runner.
 
 Verified on 2026-12-29:
@@ -28,4 +25,17 @@ Known limits:
 - The frontend bundle is 721 kB (213 kB gzipped), above Vite's 500 kB warning.
 - Archiving a customer keeps its open deals in the pipeline figures.
 
-## Next: Phase 3, Docker
+## Phase 3: Docker - done, waiting for approval
+Built: one Dockerfile per component, `compose.yaml` with three networks and health checks, a Traefik
+entry point, one PostgreSQL user per database, demo data, smoke test and exit check.
+
+Verified on 2026-12-30 with `./scripts/check-compose.sh` (output in `docs/evidence/phase-3-compose.txt`):
+- From a clean state, all 8 containers become healthy.
+- Smoke test passes: frontend, and the tests through the gateway (the one that stops a local process
+  is skipped there; the script stops the container instead).
+- Data survives recreating every container; services recover after a service or database restart.
+- A service user cannot open another service's database.
+- About 416 MiB of memory for the whole application, idle.
+- In headless Chrome on port 8080: dashboard charts and pipeline load, no console errors.
+
+## Next: Phase 4, Kubernetes
