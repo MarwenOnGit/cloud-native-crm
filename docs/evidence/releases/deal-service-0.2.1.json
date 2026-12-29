@@ -1,0 +1,22 @@
+{
+  "service": "deal-service",
+  "from": "crm/deal-service:0.1.0",
+  "to": "crm/deal-service:0.2.1",
+  "at": "2026-12-29T23:51:25+00:00",
+  "open_deals_tnd": 152800,
+  "decision": "promoted",
+  "reason": "no significant difference over 379 requests: 0.0% fail, against 0.0%",
+  "seconds": 46,
+  "stable": {
+    "requests": 633.375,
+    "errors": 0,
+    "p95": 0.0095
+  },
+  "canary": {
+    "requests": 379.125,
+    "errors": 0,
+    "p95": 0.0096
+  },
+  "peak_exposed_tnd": 0,
+  "estimated_exposed_without_canary_tnd": 0
+}
