@@ -1,0 +1,93 @@
+% Modèle de rapport ENIT : page de garde + mise en page. Compiler avec XeLaTeX ou Tectonic.
+% Utilisation : \usepackage{modele-enit}, renseigner les champs ci-dessous, puis \pagedegarde.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{modele-enit}[2026/12/29 Page de garde ENIT]
+\RequirePackage[a4paper,left=22mm,right=20.5mm,top=22mm,bottom=22mm,headheight=15pt]{geometry}
+\RequirePackage[french]{babel}
+\RequirePackage[sfdefault,lf]{carlito}
+\RequirePackage[table]{xcolor}
+\RequirePackage{graphicx,booktabs,tabularx,array,enumitem,caption,float,microtype}
+\RequirePackage{titlesec,fancyhdr,listings,needspace}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18,/pgf/number format/assume math mode=true}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric}
+\RequirePackage[hidelinks]{hyperref}
+
+\definecolor{accent}{RGB}{16,38,61}      % bleu nuit de l'application
+\definecolor{accentclair}{RGB}{231,238,246}
+\definecolor{alerte}{RGB}{196,78,30}
+\definecolor{gris}{RGB}{89,89,99}
+
+% ---- Champs de la page de garde ----
+\newcommand{\champ}[2]{\expandafter\def\csname g@#1\endcsname{#2}}
+\newcommand{\lechamp}[1]{\csname g@#1\endcsname}
+\champ{universite}{Université de Tunis El Manar}
+\champ{ecole}{École Nationale d’Ingénieurs de Tunis}
+\champ{departement}{Département des Technologies de l’Information et de la Communication}
+\champ{type}{Rapport de projet}
+\champ{module}{}\champ{titre}{}\champ{soustitre}{}\champ{description}{}
+\champ{technologies}{}\champ{auteurs}{}\champ{classe}{}\champ{annee}{}
+\champ{logogauche}{img/logo-utm.png}\champ{logodroit}{img/logo-enit.png}
+
+% Motif : des services reliés, un seul en panne, les autres continuent.
+\newcommand{\motif}{%
+  \begin{tikzpicture}[x=1mm,y=1mm,s/.style={regular polygon,regular polygon sides=6,minimum size=15mm,inner sep=0pt,line width=1.1pt,draw=accent,fill=accentclair}]
+    \node[s,fill=accent] (g) at (0,0) {};
+    \node[s] (a) at (30,9) {};\node[s] (c) at (60,9) {};\node[s] (d) at (90,-9) {};\node[s] (e) at (120,0) {};
+    \node[s,draw=alerte,fill=alerte!15,dashed] (p) at (45,-13) {};
+    \begin{scope}[accent,line width=1.1pt]
+      \draw (g)--(a);\draw (a)--(c);\draw (c)--(d);\draw (d)--(e);\draw (c)--(e);
+    \end{scope}
+    \draw[alerte,dashed,line width=1.1pt] (g)--(p) (p)--(c);
+  \end{tikzpicture}}
+\newcommand{\pagedegarde}{%
+  \begin{titlepage}\centering\setlength{\parskip}{0pt}
+    \includegraphics[height=26mm]{\lechamp{logogauche}}\hfill\includegraphics[height=26mm]{\lechamp{logodroit}}\par
+    \vspace{4mm}
+    {\fontsize{12}{14}\selectfont\lechamp{universite}\par}\vspace{1.5mm}
+    {\fontsize{14}{16}\selectfont\bfseries\lechamp{ecole}\par}\vspace{1.5mm}
+    {\fontsize{11}{13}\selectfont\lechamp{departement}\par}
+    \vfill
+    {\fontsize{13}{16}\selectfont\lechamp{type}\par}\vspace{1mm}
+    {\fontsize{11}{13}\selectfont\itshape Module : \lechamp{module}\par}
+    \vspace{5mm}{\color{accent}\hrule height 2pt}\vspace{9mm}
+    {\fontsize{34}{39}\selectfont\bfseries\color{accent}\lechamp{titre}\par}
+    \vspace{5mm}
+    {\fontsize{15}{19}\selectfont\bfseries\lechamp{soustitre}\par}
+    \vspace{8mm}{\color{accent}\hrule height 2pt}\vspace{6mm}
+    {\fontsize{11.5}{15}\selectfont\lechamp{description}\par}\vspace{3mm}
+    {\fontsize{10.5}{13}\selectfont\itshape\color{gris}\lechamp{technologies}\par}
+    \vfill
+    \motif\par
+    \vfill
+    {\fontsize{12}{14}\selectfont\color{gris}Réalisé par\par}\vspace{2mm}
+    {\fontsize{14}{18}\selectfont\bfseries\lechamp{auteurs}\par}\vspace{3mm}
+    {\fontsize{12}{14}\selectfont Classe : \lechamp{classe}\par}
+    \vspace{12mm}
+    {\fontsize{11}{14}\selectfont\bfseries Année universitaire \lechamp{annee}\par}
+  \end{titlepage}}
+
+% ---- Corps du rapport ----
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\linespread{1.08}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{20pt}{6pt}\titlespacing*{\subsection}{0pt}{12pt}{3pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gris}\lechamp{titre}}\fancyhead[R]{\small\color{gris}\lechamp{module}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrule}{{\color{accent}\hrule height 0.6pt}}
+\captionsetup{font=small,labelfont={bf,color=accent},labelsep=period,skip=5pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\newcommand{\sommaire}{{\setlength{\parskip}{0pt}\linespread{1}\small\tableofcontents}\newpage}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=1.4em}
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newtcolorbox{encadre}[1]{colback=accentclair,colframe=accent,boxrule=0pt,leftrule=0pt,toprule=1.2pt,bottomrule=1.2pt,sharp corners,
+  fonttitle=\bfseries,coltitle=accent,attach title to upper={\par\smallskip},title={#1},before skip=9pt,after skip=9pt,breakable}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{accentclair},frame=none,xleftmargin=6pt,xrightmargin=6pt,framexleftmargin=6pt,
+  breaklines=true,showstringspaces=false,columns=fullflexible,keepspaces=true,aboveskip=8pt,belowskip=8pt,
+  keywordstyle=\bfseries\color{accent},commentstyle=\color{gris},captionpos=b,
+  literate={é}{{é}}1 {è}{{è}}1 {ê}{{ê}}1 {à}{{à}}1 {ç}{{ç}}1 {É}{{É}}1 {ô}{{ô}}1 {û}{{û}}1 {î}{{î}}1}
+\newcommand{\code}[1]{{\small\texttt{\detokenize{#1}}}}
