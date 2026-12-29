@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 from crm_common.app import create_app, request_id
+from crm_common.customers import NO_REUSE
 from fastapi import FastAPI, HTTPException, Request, Response
 from prometheus_client import Counter
 
@@ -21,6 +22,10 @@ SERVICES = {
     "deals": os.environ["DEAL_SERVICE_URL"],
     "activities": os.environ["ACTIVITY_SERVICE_URL"],
 }
+for name in SERVICES:
+    for outcome in ("ok", "error"):
+        UPSTREAM.labels(name, outcome)  # start at 0, so the very first failure is visible
+
 DASHBOARD = {
     "customers": "/customers/stats",
     "deals": "/deals/stats",
@@ -32,7 +37,7 @@ DASHBOARD = {
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     timeout = float(os.environ.get("HTTP_TIMEOUT_SECONDS", "5"))
-    async with httpx.AsyncClient(timeout=timeout) as client:
+    async with httpx.AsyncClient(timeout=timeout, limits=NO_REUSE) as client:
         app.state.client = client
         yield
 

@@ -41,7 +41,7 @@ def test_readiness_fails_without_leaking_details_while_liveness_passes():
     response = client.get("/health/ready")
     assert response.status_code == 503
     assert "hunter2" not in response.text
-    assert client.get("/health/live").status_code == 200
+    assert client.get("/health/live").json() == {"status": "ok", "version": "dev"}
 
 
 def test_request_id_is_kept_when_valid_and_replaced_when_not(capsys):

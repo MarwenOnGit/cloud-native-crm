@@ -17,6 +17,8 @@ WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY services/customer/alembic.ini ./
 COPY services/customer/migrations migrations
+ARG VERSION=dev
+ENV APP_VERSION=$VERSION
 USER 10001
 EXPOSE 8001
 HEALTHCHECK --interval=10s --timeout=4s --start-period=30s --start-interval=1s \

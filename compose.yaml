@@ -34,7 +34,7 @@ services:
   gateway:
     <<: *hardened
     image: crm/gateway:${VERSION:-0.1.0}
-    build: { context: ., dockerfile: gateway/Dockerfile }
+    build: { context: ., dockerfile: gateway/Dockerfile, args: &args { VERSION: '${VERSION:-0.1.0}' } }
     environment:
       CUSTOMER_SERVICE_URL: http://customer-service:8001
       CONTACT_SERVICE_URL: http://contact-service:8002
@@ -47,7 +47,7 @@ services:
   customer-service:
     <<: *hardened
     image: crm/customer-service:${VERSION:-0.1.0}
-    build: { context: ., dockerfile: services/customer/Dockerfile }
+    build: { context: ., dockerfile: services/customer/Dockerfile, args: *args }
     command: sh -c "alembic upgrade head && exec uvicorn customer_service.main:app --host 0.0.0.0 --port 8001"
     environment:
       DATABASE_URL: postgresql+psycopg://customer:${CUSTOMER_DB_PASSWORD}@postgres:5432/customer_db
@@ -58,7 +58,7 @@ services:
   contact-service:
     <<: *hardened
     image: crm/contact-service:${VERSION:-0.1.0}
-    build: { context: ., dockerfile: services/contact/Dockerfile }
+    build: { context: ., dockerfile: services/contact/Dockerfile, args: *args }
     command: sh -c "alembic upgrade head && exec uvicorn contact_service.main:app --host 0.0.0.0 --port 8002"
     environment:
       DATABASE_URL: postgresql+psycopg://contact:${CONTACT_DB_PASSWORD}@postgres:5432/contact_db
@@ -71,7 +71,7 @@ services:
   deal-service:
     <<: *hardened
     image: crm/deal-service:${VERSION:-0.1.0}
-    build: { context: ., dockerfile: services/deal/Dockerfile }
+    build: { context: ., dockerfile: services/deal/Dockerfile, args: *args }
     command: sh -c "alembic upgrade head && exec uvicorn deal_service.main:app --host 0.0.0.0 --port 8003"
     environment:
       DATABASE_URL: postgresql+psycopg://deal:${DEAL_DB_PASSWORD}@postgres:5432/deal_db
@@ -84,7 +84,7 @@ services:
   activity-service:
     <<: *hardened
     image: crm/activity-service:${VERSION:-0.1.0}
-    build: { context: ., dockerfile: services/activity/Dockerfile }
+    build: { context: ., dockerfile: services/activity/Dockerfile, args: *args }
     command: sh -c "alembic upgrade head && exec uvicorn activity_service.main:app --host 0.0.0.0 --port 8004"
     environment:
       DATABASE_URL: postgresql+psycopg://activity:${ACTIVITY_DB_PASSWORD}@postgres:5432/activity_db
@@ -108,7 +108,7 @@ services:
       ACTIVITY_DB_PASSWORD: ${ACTIVITY_DB_PASSWORD:?missing in .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+      - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
     networks: [data]
     healthcheck:
       # Over TCP: the temporary server used for initialisation only listens on a socket

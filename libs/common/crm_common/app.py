@@ -11,7 +11,7 @@ from collections.abc import Callable
 from contextvars import ContextVar
 
 from fastapi import FastAPI, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 
 request_id: ContextVar[str] = ContextVar("request_id", default="-")
 VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
@@ -21,6 +21,8 @@ REQUESTS = Counter("http_requests_total", "HTTP requests", ["service", "method",
 LATENCY = Histogram(
     "http_request_duration_seconds", "HTTP request duration", ["service", "method", "route"]
 )
+
+BUILD = Gauge("crm_build_info", "Version of the running code", ["service", "version"])
 
 log = logging.getLogger("crm")
 
@@ -107,12 +109,14 @@ class ObservabilityMiddleware:
 def create_app(service: str, ready: Callable[[], None] = lambda: None, **kwargs) -> FastAPI:
     """`ready` raises when the service cannot take traffic."""
     configure_logging(service)
-    app = FastAPI(title=service, version="0.1.0", **kwargs)
+    version = os.environ.get("APP_VERSION", "dev")  # set when the image is built
+    BUILD.labels(service, version).set(1)
+    app = FastAPI(title=service, version=version, **kwargs)
     app.add_middleware(ObservabilityMiddleware, service=service)
 
     @app.get("/health/live", tags=["operations"])
     def live():
-        return {"status": "ok"}
+        return {"status": "ok", "version": version}
 
     @app.get("/health/ready", tags=["operations"])
     def readiness(response: Response):

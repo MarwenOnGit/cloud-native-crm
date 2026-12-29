@@ -12,12 +12,17 @@ from .app import request_id
 
 log = logging.getLogger("crm")
 
+# Kubernetes balances connections, not requests: a kept-alive connection would pin every request to
+# one pod, and new or canary pods would receive nothing.
+NO_REUSE = httpx.Limits(max_keepalive_connections=0)
+
 
 @cache
 def client() -> httpx.Client:
     return httpx.Client(
         base_url=os.environ["CUSTOMER_SERVICE_URL"],
         timeout=float(os.environ.get("HTTP_TIMEOUT_SECONDS", "2")),
+        limits=NO_REUSE,
     )
 
 

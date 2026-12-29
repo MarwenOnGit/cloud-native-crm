@@ -1,0 +1,7 @@
+# Lets the Kubernetes manifests reuse the script that Docker Compose mounts
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: postgres-init
+    files: [init-databases.sh]
+    options: { labels: { app: postgres } }

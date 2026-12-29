@@ -68,13 +68,16 @@ def main(base_url: str) -> None:
                     job_title=pick.choice(JOBS),
                 )
             for title in pick.sample(DEALS, 2):
+                stage = pick.choice(STAGES)
+                value = pick.randrange(20, 400) * 100
+                close = date.today() + timedelta(days=pick.randrange(10, 120))
                 post(
                     "deals",
                     customer_id=customer,
                     title=title,
-                    stage=pick.choice(STAGES),
-                    value=str(pick.randrange(20, 400) * 100),
-                    expected_close_date=str(date.today() + timedelta(days=pick.randrange(10, 120))),
+                    stage=stage,
+                    value=str(value),
+                    expected_close_date=None if stage == "lead" else str(close),
                 )
             for kind, days in zip(pick.sample(list(SUBJECTS), 3), (-20, -3, 6), strict=True):
                 post(
