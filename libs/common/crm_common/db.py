@@ -28,7 +28,13 @@ class Record:
 def engine() -> Engine:
     # pre_ping replaces connections that died when PostgreSQL restarted
     return create_engine(
-        os.environ["DATABASE_URL"], pool_pre_ping=True, connect_args={"connect_timeout": 3}
+        os.environ["DATABASE_URL"],
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 3},
+        # PostgreSQL accepts 100 connections in total. No overflow: under load, those connections
+        # would be opened and closed again and again.
+        pool_size=7,
+        max_overflow=0,
     )
 
 

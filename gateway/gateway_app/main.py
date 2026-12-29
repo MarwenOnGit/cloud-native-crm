@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 from crm_common.app import create_app, request_id
-from crm_common.customers import NO_REUSE
+from crm_common.http import options
 from fastapi import FastAPI, HTTPException, Request, Response
 from prometheus_client import Counter
 
@@ -36,8 +36,7 @@ DASHBOARD = {
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    timeout = float(os.environ.get("HTTP_TIMEOUT_SECONDS", "5"))
-    async with httpx.AsyncClient(timeout=timeout, limits=NO_REUSE) as client:
+    async with httpx.AsyncClient(**options(httpx.AsyncHTTPTransport, "5")) as client:
         app.state.client = client
         yield
 
@@ -55,7 +54,7 @@ async def call(client: httpx.AsyncClient, method: str, resource: str, target: st
         return response
     except httpx.TimeoutException as error:
         UPSTREAM.labels(resource, "error").inc()
-        log.warning("timeout calling %s", resource)
+        log.warning("timeout calling %s: %s", resource, type(error).__name__)
         raise HTTPException(504, f"The {resource} service took too long to answer") from error
     except httpx.TransportError as error:
         UPSTREAM.labels(resource, "error").inc()

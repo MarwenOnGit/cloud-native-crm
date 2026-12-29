@@ -21,7 +21,7 @@ def test_metrics_use_the_route_template_not_the_url():
     metrics = client.get("/metrics").text
     assert 'route="/things/{id}",service="svc-metrics",status="200"} 1.0' in metrics
     assert 'route="unmatched"' in metrics
-    assert "123" not in metrics and "456" not in metrics
+    assert "/things/123" not in metrics and "/nope" not in metrics
 
 
 def test_crash_is_counted_as_500():
