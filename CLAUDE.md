@@ -25,3 +25,10 @@ Full requirements: `docs/SPEC.md`. Progress and decisions: `docs/PROGRESS.md`.
 
 ## Commands
 Add build, test, run and deploy commands here as they are created and verified.
+Run from the repository root.
+
+- Install: `uv sync --all-packages` and `npm --prefix frontend ci`
+- Backend lint and tests (needs Docker): `./scripts/test-backend.sh`
+- Frontend: `npm --prefix frontend run lint`, `npm --prefix frontend test`, `npm --prefix frontend run build`
+- Run locally: `uv run python scripts/stack.py`, then `npm --prefix frontend run dev`, then `uv run python scripts/seed.py`
+- New migration: in `services/<name>`, with `DATABASE_URL` set, `uv run alembic revision --autogenerate -m "<what>"`

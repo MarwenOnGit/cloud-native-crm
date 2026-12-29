@@ -102,7 +102,7 @@ sequenceDiagram
   end
 ```
 
-**Dashboard:** the gateway calls the four services in parallel. A section whose service failed is
+**Dashboard:** the gateway calls the customer, deal and activity services in parallel. A section whose service failed is
 `null` and its name is listed in `unavailable`, so the page still loads.
 
 **Deleting a customer** archives it. Contacts, deals and activities live in other databases, so a
@@ -129,7 +129,7 @@ Each service publishes OpenAPI docs at `/docs`.
 
 | Resource | Fields | List filters |
 |---|---|---|
-| `customers` | name, email, phone, industry, address, city, country, notes, status (`lead`, `active`, `inactive`), archived_at | `q`, `status`, `include_archived` |
+| `customers` | name, email, phone, industry, address, city, country, notes, status (`lead`, `active`, `inactive`), archived_at | `id` (repeatable), `q`, `status`, `include_archived` |
 | `contacts` | customer_id, first_name, last_name, email, phone, job_title | `q`, `customer_id` |
 | `deals` | customer_id, title, value, stage (`lead`, `qualified`, `proposal`, `negotiation`, `won`, `lost`), expected_close_date | `q`, `customer_id`, `stage` |
 | `activities` | customer_id, type (`call`, `email`, `meeting`, `task`, `note`), subject, notes, status (`planned`, `done`, `cancelled`), due_at | `customer_id`, `status`, `type` |
