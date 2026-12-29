@@ -5,6 +5,7 @@
 - Design in `docs/ARCHITECTURE.md`.
 
 ## Decisions
+- 2026-12-30: phases 4 to 7 approved in advance; push each one when its checks pass. Publishing images to a registry is not approved.
 - Deadline: Thursday 2026-12-31. Module: Administration système.
 - No authentication: not in the specification; listed as a limitation.
 - Report in French, on the ENIT template reused from the Big Data project. Code and repository docs in English.
@@ -25,7 +26,7 @@ Known limits:
 - The frontend bundle is 721 kB (213 kB gzipped), above Vite's 500 kB warning.
 - Archiving a customer keeps its open deals in the pipeline figures.
 
-## Phase 3: Docker - done, waiting for approval
+## Phase 3: Docker - done (approved 2026-12-30)
 Built: one Dockerfile per component, `compose.yaml` with three networks and health checks, a Traefik
 entry point, one PostgreSQL user per database, demo data, smoke test and exit check.
 
