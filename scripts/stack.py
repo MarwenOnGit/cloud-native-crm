@@ -16,6 +16,7 @@ from testcontainers.postgres import PostgresContainer
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVICES = {"customer": 8001, "contact": 8002, "deal": 8003, "activity": 8004}
+POSTGRES_IMAGE = "postgres:17.12-alpine"
 GATEWAY = "http://127.0.0.1:8000"
 
 
@@ -43,7 +44,7 @@ def running_stack():
         command = [sys.executable, "-m", "uvicorn", f"{module}.main:app", "--port", str(port)]
         processes[name] = subprocess.Popen(command, cwd=cwd, env=env)  # noqa: S603
 
-    with PostgresContainer("postgres:17-alpine", driver="psycopg", dbname="postgres") as postgres:
+    with PostgresContainer(POSTGRES_IMAGE, driver="psycopg", dbname="postgres") as postgres:
         try:
             for name, port in SERVICES.items():
                 code, output = postgres.exec(["createdb", "-U", postgres.username, f"{name}_db"])
