@@ -3,6 +3,7 @@ import os
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 for name in ("CUSTOMER", "CONTACT", "DEAL", "ACTIVITY"):
     os.environ[f"{name}_SERVICE_URL"] = f"http://{name.lower()}-service"
@@ -73,3 +74,22 @@ def test_dashboard_survives_a_failed_service(api):
         "recent_activities": [],
         "unavailable": ["deals"],
     }
+
+
+def test_counts_failed_calls_to_a_service(api):
+    def count(outcome):
+        labels = {"resource": "deals", "outcome": outcome}
+        return REGISTRY.get_sample_value("crm_upstream_requests_total", labels) or 0
+
+    answers = iter([200, 422, 500])
+
+    def handler(request):
+        if (status := next(answers, None)) is None:
+            raise httpx.ConnectError("down")
+        return httpx.Response(status, json={})
+
+    ok, error = count("ok"), count("error")
+    client = api(handler)
+    for _ in range(4):
+        client.get("/api/deals")
+    assert (count("ok") - ok, count("error") - error) == (2, 2)

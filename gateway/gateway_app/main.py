@@ -6,8 +6,14 @@ from contextlib import asynccontextmanager
 import httpx
 from crm_common.app import create_app, request_id
 from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import Counter
 
 log = logging.getLogger("crm")
+
+# Seen from the caller's side, so it still counts when the service itself is gone.
+UPSTREAM = Counter(
+    "crm_upstream_requests_total", "Calls from the gateway to a service", ["resource", "outcome"]
+)
 
 SERVICES = {
     "customers": os.environ["CUSTOMER_SERVICE_URL"],
@@ -37,11 +43,17 @@ app = create_app("gateway", lifespan=lifespan)
 async def call(client: httpx.AsyncClient, method: str, resource: str, target: str, **kwargs):
     headers = kwargs.pop("headers", {}) | {"X-Request-ID": request_id.get()}
     try:
-        return await client.request(method, SERVICES[resource] + target, headers=headers, **kwargs)
+        response = await client.request(
+            method, SERVICES[resource] + target, headers=headers, **kwargs
+        )
+        UPSTREAM.labels(resource, "error" if response.status_code >= 500 else "ok").inc()
+        return response
     except httpx.TimeoutException as error:
+        UPSTREAM.labels(resource, "error").inc()
         log.warning("timeout calling %s", resource)
         raise HTTPException(504, f"The {resource} service took too long to answer") from error
     except httpx.TransportError as error:
+        UPSTREAM.labels(resource, "error").inc()
         log.warning("cannot reach %s: %s", resource, type(error).__name__)
         raise HTTPException(503, f"The {resource} service is unavailable") from error
 

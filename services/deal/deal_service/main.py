@@ -7,13 +7,16 @@ from crm_common.customers import ensure_customer
 from crm_common.db import check_database, contains, get_or_404, get_session, page, save
 from crm_common.schemas import Limit, Offset, Page
 from fastapi import Depends
+from prometheus_client import REGISTRY
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .metrics import DealCollector
 from .models import CLOSED, STAGES, Deal
 from .schemas import DealCreate, DealOut, DealPatch, DealStats, Stage
 
 app = create_app("deal-service", ready=check_database)
+REGISTRY.register(DealCollector())
 Db = Annotated[Session, Depends(get_session)]
 
 

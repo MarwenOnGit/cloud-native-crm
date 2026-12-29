@@ -4,6 +4,7 @@ import httpx
 import pytest
 from crm_common.testing import clean_tables, customer_service, database  # noqa: F401
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
 
 @pytest.fixture
@@ -64,3 +65,19 @@ def test_unknown_customer(api, customer_service):  # noqa: F811
     body = {"customer_id": str(uuid4()), "title": "x", "value": "1"}
     assert api.post("/deals", json=body).status_code == 422
     assert api.get("/deals").json()["total"] == 0
+
+
+def test_business_metrics(api):
+    create(api, stage="proposal", value="1500.50")
+    metrics = api.get("/metrics").text
+    assert 'crm_deals_value_tnd{stage="proposal"} 1500.5' in metrics
+    assert 'crm_deals{stage="won"} 0.0' in metrics
+
+
+def test_metrics_without_database_show_no_false_zero(api, monkeypatch):
+    unreachable = create_engine("postgresql+psycopg://x:x@127.0.0.1:1/x")
+    monkeypatch.setattr("deal_service.metrics.engine", lambda: unreachable)
+    response = api.get("/metrics")
+    assert response.status_code == 200
+    assert "http_requests_total" in response.text
+    assert "crm_deals" not in response.text
