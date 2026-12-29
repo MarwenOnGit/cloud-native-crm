@@ -1,0 +1,66 @@
+from uuid import uuid4
+
+import httpx
+import pytest
+from crm_common.testing import clean_tables, customer_service, database  # noqa: F401
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture
+def api(database, customer_service):  # noqa: F811
+    from deal_service.main import app
+
+    return TestClient(app)
+
+
+def create(api, **fields):
+    body = {"customer_id": str(uuid4()), "title": "Licences", "value": "100.50"} | fields
+    response = api.post("/deals", json=body)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_crud(api):
+    deal = create(api, expected_close_date="2027-03-01")
+    url = f"/deals/{deal['id']}"
+    updated = api.patch(url, json={"stage": "won"}).json()
+    assert (updated["stage"], updated["value"]) == ("won", "100.50")
+    assert api.get(url).json() == updated
+    assert api.delete(url).status_code == 204
+    assert api.get(url).status_code == 404
+
+
+def test_filters(api):
+    deal = create(api, title="Audit", stage="proposal")
+    create(api)
+    for query in ("q=aud", "stage=proposal", f"customer_id={deal['customer_id']}"):
+        assert [d["id"] for d in api.get(f"/deals?{query}").json()["items"]] == [deal["id"]]
+
+
+@pytest.mark.parametrize("value", ["-1", "1.234", "99999999999", "NaN"])
+def test_invalid_value(api, value):
+    body = {"customer_id": str(uuid4()), "title": "x", "value": value}
+    assert api.post("/deals", json=body).status_code == 422
+
+
+def test_stats(api):
+    for stage, value in [("lead", "0.10"), ("proposal", "0.20"), ("won", "50"), ("lost", "70")]:
+        create(api, stage=stage, value=value)
+    stats = api.get("/deals/stats").json()
+    assert stats["active"] == 2
+    assert stats["pipeline_value"] == "0.30"
+    assert stats["won_value"] == "50.00"
+    assert stats["win_rate"] == 0.5
+    assert [row["count"] for row in stats["by_stage"]] == [1, 0, 1, 0, 1, 1]
+
+
+def test_stats_without_deals(api):
+    stats = api.get("/deals/stats").json()
+    assert (stats["active"], stats["win_rate"]) == (0, None)
+
+
+def test_unknown_customer(api, customer_service):  # noqa: F811
+    customer_service.handler = lambda _: httpx.Response(404)
+    body = {"customer_id": str(uuid4()), "title": "x", "value": "1"}
+    assert api.post("/deals", json=body).status_code == 422
+    assert api.get("/deals").json()["total"] == 0
