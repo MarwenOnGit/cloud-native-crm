@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-exporter
+  labels: { app: postgres-exporter }
+spec:
+  selector:
+    matchLabels: { app: postgres-exporter }
+  template:
+    metadata:
+      labels: { app: postgres-exporter }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres-exporter
+          image: prometheuscommunity/postgres-exporter:v0.21.1
+          env:
+            - name: DATA_SOURCE_URI
+              value: postgres.crm:5432/postgres?sslmode=disable
+            - name: DATA_SOURCE_USER # may read statistics, not the data
+              value: monitoring
+            - name: DATA_SOURCE_PASS
+              valueFrom: { secretKeyRef: { name: monitoring-db, key: password } }
+          ports:
+            - { name: http, containerPort: 9187 }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-exporter
+spec:
+  selector: { app: postgres-exporter }
+  ports:
+    - { name: http, port: 9187, targetPort: http }

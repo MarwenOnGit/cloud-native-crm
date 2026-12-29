@@ -1,0 +1,100 @@
+groups:
+  # What an outage means in money. See docs/ARCHITECTURE.md, section 5.
+  - name: business
+    rules:
+      # Value of the deals still being worked on. When deal-service is gone, the last known value.
+      - record: crm:open_deals_tnd
+        expr: |
+          sum(max by (stage) (crm_deals_value_tnd{stage!~"won|lost"}))
+          or last_over_time(crm:open_deals_tnd[1h])
+
+      # Share of the work on deals that fails: 1 when the gateway or deal-service has no available pod,
+      # otherwise the share of failed calls seen by the gateway. Availability comes from Kubernetes,
+      # because "up" keeps deleted pods for 5 minutes when Prometheus itself restarts.
+      - record: crm:deal_failure_ratio
+        expr: |
+          max(kube_deployment_status_replicas_available{namespace="crm",
+            deployment=~"gateway|deal-service"} == bool 0) > 0
+          or
+          (sum(rate(crm_upstream_requests_total{resource="deals", outcome="error"}[1m]))
+             / sum(rate(crm_upstream_requests_total{resource="deals"}[1m]))) > 0
+          or vector(0)
+
+      - record: crm:exposed_tnd
+        expr: crm:open_deals_tnd * crm:deal_failure_ratio
+
+      - alert: DealsExposed
+        expr: crm:exposed_tnd > 5000
+        for: 15s
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $value | printf "%.0f" }} TND of open deals cannot be worked on'
+          action: Find the failing service in the "CRM services" dashboard, then read its logs.
+
+  - name: services
+    rules:
+      - record: app:http_requests:rate1m
+        expr: sum by (app, track) (rate(http_requests_total[1m]))
+      - record: app:http_errors:ratio1m
+        expr: |
+          (sum by (app, track) (rate(http_requests_total{status=~"5.."}[1m])) / app:http_requests:rate1m)
+          or 0 * app:http_requests:rate1m
+      - record: app:http_latency:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (app, track, le) (rate(http_request_duration_seconds_bucket[1m])))
+
+      - alert: ServiceUnavailable
+        expr: kube_deployment_status_replicas_available{namespace="crm", deployment!~".*-canary"} == 0
+        for: 15s
+        labels: { severity: critical }
+        annotations:
+          summary: No pod of {{ $labels.deployment }} is available
+          action: "kubectl --context kind-crm -n crm describe deployment {{ $labels.deployment }}"
+      - alert: HighErrorRate
+        expr: app:http_errors:ratio1m > 0.05
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $value | humanizePercentage }} of the requests to {{ $labels.app }} fail ({{ $labels.track }})'
+      - alert: HighLatency
+        expr: app:http_latency:p95 > 1
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.app }} needs {{ $value | humanizeDuration }} for 95% of its requests'
+      - alert: PodRestarting
+        expr: increase(kube_pod_container_status_restarts_total{namespace="crm"}[10m]) > 2
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.pod }} keeps restarting'
+      - alert: AutoscalerAtMaximum
+        expr: |
+          kube_horizontalpodautoscaler_status_current_replicas
+            == kube_horizontalpodautoscaler_spec_max_replicas
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.horizontalpodautoscaler }} cannot scale any further'
+
+  - name: infrastructure
+    rules:
+      - alert: DatabaseDown
+        # max() drops the labels: without it, "or" would keep both sides and always find a zero
+        expr: (max(pg_up) or vector(0)) == 0
+        for: 15s
+        labels: { severity: critical }
+        annotations:
+          summary: PostgreSQL does not answer
+      - alert: DatabaseConnectionsHigh
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $value | humanizePercentage }} of the PostgreSQL connections are used'
+      - alert: MonitoringTargetDown
+        expr: up{job!="crm"} == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: Prometheus cannot read {{ $labels.job }}

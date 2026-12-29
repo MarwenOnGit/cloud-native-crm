@@ -1,0 +1,74 @@
+# promtool test rules rules.test.yaml
+rule_files: [rules.yaml]
+evaluation_interval: 5s
+
+tests:
+  - name: Everything works, nothing is exposed
+    interval: 5s
+    input_series:
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="gateway"}', values: '1x60' }
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="deal-service"}', values: '2x60' }
+      - { series: 'crm_deals_value_tnd{stage="lead", pod="a"}', values: '60000x60' }
+      - { series: 'crm_deals_value_tnd{stage="lead", pod="b"}', values: '60000x60' }
+      - { series: 'crm_deals_value_tnd{stage="proposal", pod="a"}', values: '40000x60' }
+      - { series: 'crm_deals_value_tnd{stage="won", pod="a"}', values: '900000x60' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="ok"}', values: '0+50x60' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="error"}', values: '0x60' }
+    promql_expr_test:
+      # Replicas report the same deals: they are not added up. Closed deals do not count.
+      - expr: crm:open_deals_tnd
+        eval_time: 4m
+        exp_samples: [{ labels: 'crm:open_deals_tnd', value: 100000 }]
+      - expr: crm:exposed_tnd
+        eval_time: 4m
+        exp_samples: [{ labels: 'crm:exposed_tnd', value: 0 }]
+    alert_rule_test:
+      - { eval_time: 4m, alertname: DealsExposed, exp_alerts: [] }
+
+  - name: One call in four fails, a quarter of the value is exposed
+    interval: 5s
+    input_series:
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="gateway"}', values: '1x60' }
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="deal-service"}', values: '2x60' }
+      - { series: 'crm_deals_value_tnd{stage="lead"}', values: '100000x60' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="ok"}', values: '0+75x60' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="error"}', values: '0+25x60' }
+    promql_expr_test:
+      - expr: crm:exposed_tnd
+        eval_time: 4m
+        exp_samples: [{ labels: 'crm:exposed_tnd', value: 25000 }]
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: DealsExposed
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 25000 TND of open deals cannot be worked on
+              action: Find the failing service in the "CRM services" dashboard, then read its logs.
+
+  - name: deal-service disappears, even without traffic the last known value is fully exposed
+    interval: 5s
+    input_series:
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="gateway"}', values: '1x120' }
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="deal-service"}', values: '2x12 0x108' }
+      # A deleted pod whose last reading is still there, as after a restart of Prometheus
+      - { series: 'up{app="deal-service", pod="deleted"}', values: '1x120' }
+      - { series: 'crm_deals_value_tnd{stage="lead"}', values: '100000x12 stale' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="ok"}', values: '0x120' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="error"}', values: '0x120' }
+    promql_expr_test:
+      - expr: crm:exposed_tnd
+        eval_time: 9m
+        exp_samples: [{ labels: 'crm:exposed_tnd', value: 100000 }]
+
+  - name: The database works, then its exporter is gone
+    interval: 5s
+    input_series:
+      - { series: 'pg_up{job="postgres", instance="postgres-exporter:9187"}', values: '1x12 stale' }
+    alert_rule_test:
+      - { eval_time: 30s, alertname: DatabaseDown, exp_alerts: [] }
+      - eval_time: 3m
+        alertname: DatabaseDown
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: PostgreSQL does not answer }

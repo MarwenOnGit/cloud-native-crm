@@ -1,11 +1,11 @@
-time="2026-12-30T00:01:04+01:00" level=warning msg="Warning: No resource found to remove for project \"crm-check\"."
+time="2026-12-30T00:51:39+01:00" level=warning msg="Warning: No resource found to remove for project \"crm-check\"."
 SERVICE            STATUS
 activity-service   Up 3 seconds (healthy)
 contact-service    Up 3 seconds (healthy)
 customer-service   Up 3 seconds (healthy)
 deal-service       Up 3 seconds (healthy)
-frontend           Up 5 seconds (healthy)
-gateway            Up 5 seconds (healthy)
+frontend           Up 6 seconds (healthy)
+gateway            Up 6 seconds (healthy)
 postgres           Up 6 seconds (healthy)
 proxy              Up 6 seconds (healthy)
 PASS all containers healthy from a clean state
@@ -20,12 +20,12 @@ PASS a stopped service is reported, the rest still works
 PASS it comes back without restarting anything else
 PASS services reconnect after a database restart
 NAME                           MEM USAGE / LIMIT
-crm-check-activity-service-1   77.74MiB / 256MiB
-crm-check-contact-service-1    77.01MiB / 256MiB
-crm-check-customer-service-1   76.36MiB / 256MiB
-crm-check-deal-service-1       77.43MiB / 256MiB
-crm-check-frontend-1           13.46MiB / 256MiB
-crm-check-gateway-1            44.89MiB / 256MiB
-crm-check-postgres-1           29.59MiB / 512MiB
-crm-check-proxy-1              19.23MiB / 256MiB
+crm-check-activity-service-1   77.82MiB / 256MiB
+crm-check-contact-service-1    77.04MiB / 256MiB
+crm-check-customer-service-1   76.37MiB / 256MiB
+crm-check-deal-service-1       77.42MiB / 256MiB
+crm-check-frontend-1           12.41MiB / 256MiB
+crm-check-gateway-1            45.95MiB / 256MiB
+crm-check-postgres-1           29.62MiB / 512MiB
+crm-check-proxy-1              18.32MiB / 256MiB
 exit 0

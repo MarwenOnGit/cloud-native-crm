@@ -1,0 +1,43 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+rule_files: [/etc/prometheus/rules.yaml]
+
+scrape_configs:
+  - job_name: crm
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: { names: [crm] }
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_tier, __meta_kubernetes_pod_container_port_name]
+        regex: (gateway|service);http
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Running
+        action: keep
+      - { source_labels: [__meta_kubernetes_pod_label_app], target_label: app }
+      - { source_labels: [__meta_kubernetes_pod_label_track], target_label: track }
+      - { source_labels: [__meta_kubernetes_pod_name], target_label: pod }
+
+  # CPU and memory of every container, measured by the kubelet
+  - job_name: containers
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    # The kubelet dates its figures itself: without this, a deleted pod still counts for 5 minutes
+    track_timestamps_staleness: true
+    authorization: { credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token }
+    tls_config: { insecure_skip_verify: true } # kind's kubelet certificate is self-signed
+    kubernetes_sd_configs: [{ role: node }]
+    metric_relabel_configs:
+      - source_labels: [__name__, namespace, container]
+        regex: container_(cpu_usage_seconds_total|cpu_cfs_throttled_periods_total|cpu_cfs_periods_total|memory_working_set_bytes);crm;.+
+        action: keep
+
+  - job_name: kubernetes-objects
+    static_configs: [{ targets: [kube-state-metrics:8080] }]
+
+  - job_name: postgres
+    static_configs: [{ targets: [postgres-exporter:9187] }]
+
+  - job_name: prometheus
+    static_configs: [{ targets: [localhost:9090] }]
