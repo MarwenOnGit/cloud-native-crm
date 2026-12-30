@@ -31,9 +31,11 @@ dinars exposed = last known value of open deals x share of the work on deals tha
 
 | Situation | Value of open deals | Failing share | Exposed |
 |---|---|---|---|
-| Everything works | 152,800 TND | 0% | 0 TND |
+| Everything works | 152,800 TND (*) | 0% | 0 TND |
 | A quarter of the calls fail | 152,800 TND | 25% | 38,200 TND |
 | deal-service is gone | 152,800 TND, last known | 100% | 152,800 TND |
+
+(*) Measured with the first demo data. The orders of the shop, which replaced it, total 7,148 TND when open.
 
 The failing share is 100% when Kubernetes reports no available pod for the gateway or deal-service.
 Otherwise it is the share of failed calls seen by the gateway over the last minute, once at least 5 have failed: with little

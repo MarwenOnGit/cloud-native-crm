@@ -27,10 +27,10 @@ function Column({ stage, onEdit }: { stage: string; onEdit: (deal: Deal) => void
             {names.get(deal.customer_id) ?? 'View customer'}
           </Link>
           {deal.expected_close_date && (
-            <small className="muted">Closes {formatDay(deal.expected_close_date)}</small>
+            <small className="muted">Delivery {formatDay(deal.expected_close_date)}</small>
           )}
           <select
-            aria-label={`Stage of ${deal.title}`}
+            aria-label={`Status of ${deal.title}`}
             value={deal.stage}
             disabled={move.isPending}
             onChange={(e) => move.mutate({ id: deal.id, values: { stage: e.target.value } })}
@@ -43,7 +43,7 @@ function Column({ stage, onEdit }: { stage: string; onEdit: (deal: Deal) => void
           </select>
         </article>
       ))}
-      {data?.total === 0 && <p className="muted">No deals</p>}
+      {data?.total === 0 && <p className="muted">No orders</p>}
       {data && data.total > data.items.length && (
         <small className="muted">
           Newest {data.items.length} of {data.total}. See all in the list.
@@ -57,10 +57,10 @@ export function Pipeline() {
   const [editing, setEditing] = useState<Deal | 'new' | null>(null)
   return (
     <>
-      <PageHeader title="Sales pipeline">
+      <PageHeader title="Orders">
         <Link to="/deals/list">View as list</Link>
         <button className="primary" onClick={() => setEditing('new')}>
-          New deal
+          New order
         </button>
       </PageHeader>
       <div className="board">

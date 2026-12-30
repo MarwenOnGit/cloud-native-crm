@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
 const acme = { id: 'c1', name: 'Acme', status: 'active', email: null, archived_at: null }
-const deal = { id: 'd1', customer_id: 'c1', title: 'Licences', value: '1500.00', stage: 'lead' }
+const deal = { id: 'd1', customer_id: 'c1', title: 'Cameras ×2', value: '1500.00', stage: 'lead' }
 const dashboard = {
   customers: { total: 7, by_status: { lead: 3, active: 4, inactive: 0 } },
   deals: null,
@@ -40,9 +40,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 test('dashboard shows the available sections and names the failed one', async () => {
   open('/', () => [200, dashboard])
-  expect(await screen.findByText('4 active')).toBeInTheDocument()
+  expect(await screen.findByText('4 buyers')).toBeInTheDocument()
   expect(screen.getByRole('alert')).toHaveTextContent('Unavailable: deals')
-  expect(screen.getByText('Active deals').parentElement).toHaveTextContent('Unavailable')
+  expect(screen.getByText('Open orders').parentElement).toHaveTextContent('Unavailable')
 })
 
 test('creates a customer and sends empty fields as null', async () => {
@@ -74,7 +74,7 @@ test('editing sends only the changed field and keeps the form open on error', as
   expect(JSON.parse(String(sent('PATCH')[0]![1]!.body))).toEqual({ city: 'Tunis' })
 })
 
-test('moves a deal to another stage from the pipeline', async () => {
+test('moves an order to another status from the board', async () => {
   const user = userEvent.setup()
   const { sent } = open('/deals', (url, init) => {
     if (init?.method === 'PATCH') return [200, deal]
@@ -83,7 +83,7 @@ test('moves a deal to another stage from the pipeline', async () => {
     return [200, { items: found ? [deal] : [], total: found ? 1 : 0 }]
   })
   expect(await screen.findByRole('link', { name: 'Acme' })).toBeInTheDocument()
-  await user.selectOptions(screen.getByLabelText('Stage of Licences'), 'won')
+  await user.selectOptions(screen.getByLabelText('Status of Cameras ×2'), 'won')
   expect(sent('PATCH')[0]![0]).toBe('/api/deals/d1')
   expect(JSON.parse(String(sent('PATCH')[0]![1]!.body))).toEqual({ stage: 'won' })
 })

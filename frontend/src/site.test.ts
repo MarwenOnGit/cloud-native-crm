@@ -12,19 +12,21 @@ test('every product on the page is in the catalogue, at the price shown', () => 
   for (const card of cards) {
     const price = prices.get(card.dataset.product!)
     expect(price, card.dataset.product).toBeDefined()
-    if (!card.closest('#deals')) expect(card.textContent).toMatch(new RegExp(`(USD |\\$)${price}0*(\\.00)?\\b`))
+    if (!card.closest('#deals')) expect(card.textContent).toMatch(new RegExp(`TND ${price}0*(\\.00)?\\b`))
   }
   expect(new Set(cards.map((c) => c.dataset.product))).toEqual(new Set(prices.keys()))
 })
 
-test('an order sends the cart, the campaign and the reading time, and a retry adds no second customer', async () => {
+test('an order sends the cart, the campaign and the reading time, and a retry adds no second customer or order', async () => {
   document.body.innerHTML = html.match(/<body[\s\S]*<\/body>/)![0]
   history.replaceState(null, '', '/site.html?utm_campaign=facebook')
   localStorage.setItem('visit', '{"campaign":"old","seconds":{"home":12}}')
   const answers = [
     Response.json({ items: [{ id: 'a0', name: 'Anonymous visitors' }], total: 1 }),
     Response.json({ id: 'c1' }, { status: 201 }),
+    Response.json({ id: 'd1' }, { status: 201 }),
     Response.json({ detail: 'unavailable' }, { status: 503 }),
+    Response.json({ id: 'd1' }),
     Response.json({ id: 'a1' }, { status: 201 }),
     Response.json({ id: 'a2' }, { status: 201 }),
   ]
@@ -52,10 +54,15 @@ test('an order sends the cart, the campaign and the reading time, and a retry ad
   expect(fetch.mock.calls.map(([url]) => url)).toEqual([
     '/api/customers?q=Anonymous%20visitors',
     '/api/customers',
+    '/api/deals',
     '/api/activities',
+    '/api/deals/d1',
     '/api/activities',
   ])
-  const activity = JSON.parse(fetch.mock.calls[3]![1]!.body as string)
+  const sent = (call: number) => JSON.parse(fetch.mock.calls[call]![1]!.body as string)
+  expect(sent(1)).toMatchObject({ name: 'Medina', status: 'active', industry: 'Electronics' })
+  expect(sent(2)).toEqual({ customer_id: 'c1', title: 'Cameras ×2, Jeans shorts ×1', value: '187.99' })
+  const activity = sent(5)
   expect(activity).toMatchObject({ customer_id: 'c1', subject: 'Shop order from facebook' })
   expect(document.querySelector('#cart')).toHaveTextContent('My cart: 0')
   const visit = read(activity.notes)
@@ -69,8 +76,8 @@ test('an order sends the cart, the campaign and the reading time, and a retry ad
   fireEvent.click(picture, { clientX: 50, clientY: 50 })
   fireEvent(window, new Event('pagehide'))
   fireEvent(window, new Event('pagehide')) // nothing new: nothing sent
-  expect(fetch).toHaveBeenCalledTimes(5)
-  const left = JSON.parse(fetch.mock.calls[4]![1]!.body as string)
+  expect(fetch).toHaveBeenCalledTimes(7)
+  const left = sent(6)
   expect(left).toMatchObject({ customer_id: 'a0', subject: 'Shop visit from facebook' })
   expect(read(left.notes)).toMatchObject({ products: { 'Soft chairs': 1 }, order: {}, total: 0 })
 })

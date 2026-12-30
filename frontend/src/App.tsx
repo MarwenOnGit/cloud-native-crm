@@ -10,7 +10,7 @@ export function App() {
   return (
     <div className="layout">
       <aside>
-        <span className="brand">CRM</span>
+        <span className="brand">Souk Express</span>
         <nav aria-label="Main">
           <NavLink to="/" end>
             Dashboard
@@ -18,7 +18,7 @@ export function App() {
           <NavLink to="/marketing">Marketing</NavLink>
           <NavLink to="/customers">Customers</NavLink>
           <NavLink to="/contacts">Contacts</NavLink>
-          <NavLink to="/deals">Deals</NavLink>
+          <NavLink to="/deals">Orders</NavLink>
           <NavLink to="/activities">Activities</NavLink>
         </nav>
       </aside>

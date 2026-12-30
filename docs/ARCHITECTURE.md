@@ -10,9 +10,9 @@ Status: approved 2026-12-29. Requirements source: [`SPEC.md`](SPEC.md).
 |---|---|
 | Customers | Create, view, update, archive; profile and contact information; search and status filter |
 | Contacts | Create, view, update, delete; linked to a customer; search |
-| Deals | Create, view, update, delete; stage and value; pipeline board |
+| Orders (`deals` in the API) | Create, view, update, delete; status and value; board. An order placed in the shop appears here |
 | Activities | Log and schedule interactions; mark done or cancelled; history per customer |
-| Dashboard | Total customers, active deals, pipeline value, pipeline by stage, recent activities |
+| Dashboard | Total customers, open orders and their value, orders by status, recent activities |
 
 **Non-functional**
 
@@ -142,6 +142,16 @@ notes. The Marketing page (`src/marketing.ts`) and the heatmap (`src/heatmap.ts`
 | **Fewer** | Make it more visible | Do not promote |
 
 No suggestion below 50 clicks in total. The page reads the 200 latest notes.
+
+An order also creates a customer and a deal. The API keeps the general words of a CRM, and the screens show
+those of a shop (`src/format.ts`, `src/resources.tsx`):
+
+| API | Screen |
+|---|---|
+| `deals`: `title`, `value`, `expected_close_date` | Orders: products, total, delivery |
+| `stage`: `lead`, `qualified`, `proposal`, `negotiation`, `won`, `lost` | New, confirmed, preparing, shipped, delivered, cancelled |
+| customer `industry`; `status` `lead`, `active` | Interest (a category of the shop); new, buyer |
+| contact `job_title` | Role |
 
 ### Operations
 

@@ -23,11 +23,20 @@ const save = () => localStorage.setItem('visit', JSON.stringify(visit))
 const total = () =>
   Number(Object.entries(visit.cart).reduce((sum, [name, n]) => sum + n * (prices.get(name) ?? 0), 0).toFixed(2))
 
+const cartText = () => Object.entries(visit.cart).map(([name, n]) => `${name} ×${n}`).join(', ')
+
+/** The category with the most articles in the cart. */
+function interest() {
+  const articles = (list: [name: string, price: number][]) =>
+    list.reduce((sum, [name]) => sum + (visit.cart[name] ?? 0), 0)
+  return Object.entries(PRODUCTS).sort(([, a], [, b]) => articles(b) - articles(a))[0]![0]
+}
+
 function showCart() {
   const lines = Object.entries(visit.cart)
   // Text only: the heatmap finds elements by their position, so none may come or go
   document.querySelector('#order')!.textContent = lines.length
-    ? `${lines.map(([name, n]) => `${name} ×${n}`).join(', ')}: USD ${total()}`
+    ? `${cartText()}: TND ${total()}`
     : 'Your cart is empty.'
   document.querySelector('#cart')!.textContent = `My cart: ${lines.reduce((sum, [, n]) => sum + n, 0)}`
 }
@@ -120,7 +129,9 @@ addEventListener('pagehide', () => {
 const form = document.querySelector('form')!
 const button = form.querySelector('button')!
 const status = form.querySelector('[role=status]')!
-let customer: Entity | undefined // kept when only the second call fails, so a retry adds no duplicate
+// Kept when a later call fails, so a retry adds no duplicate
+let customer: Entity | undefined
+let order: Entity | undefined
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
@@ -131,9 +142,14 @@ form.addEventListener('submit', async (event) => {
   const { name, email } = Object.fromEntries(new FormData(form)) as Record<string, string>
   button.disabled = true
   try {
-    customer ??= await request<Entity>('customers', 'POST', { name, email })
+    customer ??= await request<Entity>('customers', 'POST', { name, email, status: 'active', industry: interest() })
+    // The cart may have changed since a failed attempt: the order then follows it
+    const lines = { title: cartText().slice(0, 200), value: String(total()) }
+    order = order
+      ? await request<Entity>(`deals/${order.id}`, 'PATCH', lines)
+      : await request<Entity>('deals', 'POST', { ...lines, customer_id: customer.id })
     await request('activities', 'POST', activity('order', customer.id))
-    customer = undefined
+    customer = order = undefined
     ordered = true
     visit.cart = {}
     forget()

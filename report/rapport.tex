@@ -43,9 +43,9 @@ Boutique&Parcourir des articles, remplir un panier, commander ; mesure des visit
 Marketing&Clics et ventes par produit, intérêt par catégorie, résultats par campagne, suggestions, carte de chaleur\\
 Clients&Créer, consulter, modifier, archiver ; coordonnées ; recherche et filtre par statut\\
 Contacts&Créer, consulter, modifier, supprimer ; rattachés à un client ; recherche\\
-Affaires&Créer, consulter, modifier, supprimer ; étape et valeur en dinars ; vue en colonnes par étape\\
+Commandes&Créer, consulter, modifier, supprimer ; statut et total en dinars ; vue en colonnes par statut ; une commande de la boutique y arrive directement\\
 Activités&Enregistrer un échange, en planifier un, le marquer comme fait ou annulé ; historique par client\\
-Tableau de bord&Nombre de clients, affaires en cours, valeur totale, répartition par étape, dernières activités\\\bottomrule
+Tableau de bord&Nombre de clients, commandes en cours et leur valeur, répartition par statut, dernières activités\\\bottomrule
 \end{tabularx}\caption{Besoins fonctionnels}\end{table}
 
 \subsection{Besoins non fonctionnels}
@@ -140,19 +140,20 @@ La passerelle attribue à chaque requête un identifiant, transmis à tous les s
 \end{lstlisting}
 
 \subsection{Interface}
+L'API garde le vocabulaire général d'un CRM ; l'interface emploie celui de la boutique. Une \emph{affaire} (\code{deal}) y est une commande : nouvelle, confirmée, en préparation, expédiée, livrée ou annulée. Dans la suite du rapport, « affaire » désigne donc une commande.
 \begin{figure}[H]\centering
 \includegraphics[width=.86\textwidth]{../docs/evidence/screenshots/app-dashboard.png}
 \caption{Tableau de bord de l'application, avec les données de démonstration}\end{figure}
 \begin{figure}[H]\centering
 \includegraphics[width=.86\textwidth]{../docs/evidence/screenshots/app-pipeline.png}
-\caption{Les affaires, par étape}\end{figure}
+\caption{Les commandes, par statut}\end{figure}
 \begin{figure}[H]\centering
 \includegraphics[width=.8\textwidth]{../docs/evidence/screenshots/app-customer.png}
-\caption{Fiche d'un client : ses contacts, ses affaires et son historique viennent de quatre services}\end{figure}
+\caption{Fiche d'un client : ses contacts, ses commandes et son historique viennent de quatre services}\end{figure}
 
 \section{Des clics aux décisions}\label{sec:marketing}
 \subsection{La boutique}
-\emph{Souk Express} propose vingt-deux articles fictifs dans trois catégories, avec des prix en dollars. Elle est entièrement dans le navigateur : les articles sont dans le code de la page, et le panier dans le stockage local. Il n'y a ni paiement ni livraison.
+\emph{Souk Express} propose vingt-deux articles fictifs dans trois catégories, avec des prix en dinars. Elle est entièrement dans le navigateur : les articles sont dans le code de la page, et le panier dans le stockage local. Il n'y a ni paiement ni livraison.
 \begin{figure}[H]\centering
 \includegraphics[width=.72\textwidth]{../docs/evidence/screenshots/shop.png}
 \caption{La boutique de démonstration}\end{figure}
@@ -167,7 +168,7 @@ Campagne (\code{utm_campaign})&La publicité qui a amené le visiteur\\
 Temps par rayon, position des clics&La mise en page : ce qui est vu, ce qui est ignoré\\\bottomrule
 \end{tabularx}\caption{Mesures d'une visite}\end{table}
 
-Une commande crée un client et une activité dans le CRM. Un visiteur qui repart sans commander est enregistré aussi, sans nom, au moment où il quitte la page : sans lui, les produits regardés mais jamais achetés seraient invisibles. Les deux passent par l'API existante ; aucun service n'a été modifié. La boutique annonce ces mesures dès l'accueil. Une vraie boutique devrait en plus recueillir le consentement du visiteur.
+Une commande crée dans le CRM un client, avec la catégorie qui l'intéresse, une commande à préparer et une activité. Un visiteur qui repart sans commander est enregistré aussi, sans nom, au moment où il quitte la page : sans lui, les produits regardés mais jamais achetés seraient invisibles. Les deux passent par l'API existante ; aucun service n'a été modifié pour cela. La boutique annonce ces mesures dès l'accueil. Une vraie boutique devrait en plus recueillir le consentement du visiteur.
 
 \subsection{La carte de chaleur}
 La boutique ouverte avec \code{?heatmap} affiche les clics sur sa propre mise en page. Le CRM l'intègre dans sa page Activités, dans un cadre (\emph{iframe}). Chaque clic est enregistré par rapport à l'élément visé, et non à l'écran : il reste bien placé quand la largeur de la fenêtre change. La visite en cours dans un autre onglet du même navigateur apparaît immédiatement, grâce à l'événement \code{storage} ; les autres arrivent par le CRM.
@@ -318,6 +319,8 @@ Trois difficultés sont cachées dans cette formule. D'abord, un service arrêt�
 Ce montant est une exposition, pas une perte : les affaires existent toujours, mais personne ne peut les faire avancer. Il ne couvre que les affaires, seul module qui a une valeur en dinars.
 
 \subsection{Démonstration : le service des affaires s'arrête}
+Les montants de cette section et de la suivante ont été mesurés avec un premier jeu de données de démonstration, remplacé depuis par les commandes de la boutique.
+
 \begin{figure}[H]\centering
 \includegraphics[width=.95\textwidth,trim=0 90 0 0,clip]{../docs/evidence/screenshots/grafana-outage.png}
 \caption{La panne vue dans Grafana : le montant exposé et les alertes}\end{figure}

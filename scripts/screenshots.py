@@ -48,10 +48,10 @@ def main(what: str) -> None:
         match what:
             case "application":
                 shot("app-dashboard", APP, 960, "Recent activities")
-                shot("app-customers", f"{APP}/customers", 620, "Carthage Logistics")
-                shot("app-pipeline", f"{APP}/deals", 900, "Data migration")
-                customer = httpx.get(f"{APP}/api/customers?q=carthage").json()["items"][0]["id"]
-                shot("app-customer", f"{APP}/customers/{customer}", 980, "Karim Haddad")
+                shot("app-customers", f"{APP}/customers", 620, "Medina Office")
+                shot("app-pipeline", f"{APP}/deals", 900, "Laptops & PC")
+                customer = httpx.get(f"{APP}/api/customers?q=medina").json()["items"][0]["id"]
+                shot("app-customer", f"{APP}/customers/{customer}", 980, "Pays the invoice")
             case "normal":
                 shot("grafana-services", SERVICES + "10m", 1340, "Business impact", 8)
                 shot("grafana-infrastructure", INFRASTRUCTURE + "10m", 1320, "PostgreSQL", 8)

@@ -125,17 +125,17 @@ export function Dashboard() {
         />
       )}
       <div className="tiles">
-        <Tile name="Customers" value={customers?.total} note={`${customers?.by_status.active} active`} />
-        <Tile name="Active deals" value={deals?.active} note="Not yet won or lost" />
+        <Tile name="Customers" value={customers?.total} note={`${customers?.by_status.active} buyers`} />
+        <Tile name="Open orders" value={deals?.active} note="Not delivered or cancelled yet" />
         <Tile
-          name="Pipeline value"
+          name="Value of open orders"
           value={deals && formatMoney(deals.pipeline_value) || undefined}
-          note={deals ? `${formatMoney(deals.won_value)} won` : undefined}
+          note={deals ? `${formatMoney(deals.won_value)} delivered` : undefined}
         />
         <Tile
-          name="Win rate"
+          name="Delivered"
           value={deals ? (deals.win_rate === null ? '–' : `${Math.round(deals.win_rate * 100)}%`) : undefined}
-          note="Of closed deals"
+          note="Of finished orders"
         />
         <Tile
           name="Planned activities"
@@ -145,7 +145,7 @@ export function Dashboard() {
       </div>
       <div className="panels">
         <BarPanel
-          title="Deal value by stage (TND)"
+          title="Order value by status (TND)"
           unit="Value"
           rows={deals?.by_stage.map((s) => ({
             name: `${label(s.stage)} (${s.count})`,

@@ -10,7 +10,7 @@ export interface Visit {
   clicks: Click[]
   products: Counts // clicks by product
   order: Counts // quantities; empty when the visitor did not buy
-  total: number // US dollars
+  total: number // dinars
 }
 
 const counts = (values: Counts, sign = ' ') =>
@@ -24,7 +24,7 @@ export function write(visit: Visit): string {
     `Read (s): ${counts(visit.seconds)}`,
     `Products: ${counts(visit.products)}`,
     `Order: ${counts(visit.order, ' ×')}`,
-    `Total: ${visit.total} USD`,
+    `Total: ${visit.total} TND`,
     `Clicks: ${visit.clicks.map(([section, index, x, y]) => `${section}.${index} ${x} ${y}`).join(', ')}`,
   ].join(' | ')
 }

@@ -13,7 +13,17 @@ export const formatMoney = (value: string | number) => money.format(Number(value
 export const formatCompact = (value: string | number) => compact.format(Number(value))
 export const formatDay = (value: string) => day.format(new Date(`${value}T00:00:00`))
 export const formatMoment = (value: string) => moment.format(new Date(value))
-export const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
+// The API keeps the general words of a CRM. The screens use those of the shop.
+const WORDS: Record<string, string> = {
+  active: 'Buyer',
+  lead: 'New',
+  qualified: 'Confirmed',
+  proposal: 'Preparing',
+  negotiation: 'Shipped',
+  won: 'Delivered',
+  lost: 'Cancelled',
+}
+export const label = (value: string) => WORDS[value] ?? value.charAt(0).toUpperCase() + value.slice(1)
 
 /** ISO timestamp to the local time an <input type="datetime-local"> expects. */
 export function toLocalInput(iso: string) {

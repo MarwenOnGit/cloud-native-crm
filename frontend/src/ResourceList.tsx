@@ -60,14 +60,14 @@ export function ResourceList<T extends Entity>({
           )}
           {config.filter && !customerId && (
             <select
-              aria-label={`Filter by ${config.filter.name}`}
+              aria-label={`Filter by status`}
               value={filter}
               onChange={(e) => {
                 setFilter(e.target.value)
                 setOffset(0)
               }}
             >
-              <option value="">Any {config.filter.name}</option>
+              <option value="">Any status</option>
               {config.filter.options.map((option) => (
                 <option key={option} value={option}>
                   {label(option)}

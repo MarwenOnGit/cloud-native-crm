@@ -99,6 +99,12 @@ error. The Activities page of the CRM shows the heatmap in a frame. 11 frontend 
 The page of the shop is a marketplace layout made with Tailwind, bundled with its fonts, icons and pictures:
 it loads nothing from another website.
 
+The other pages follow the shop: deals are shown as orders, customers have an interest (a category), activities
+show the products looked at. An order placed in the shop creates the customer, the order and the activity. The
+API is unchanged (words: ARCHITECTURE.md, section 5). `seed.py` adds shop customers and orders; the first
+demo data and the leads of the old showcase site were removed from both local environments. The amounts in the
+evidence of phases 5 and 6 (152,800 TND) come from that first data.
+
 Known limits: simulated visits only; the 200 latest notes are read; each order creates a new customer;
 no consent banner; the search, login, quote and newsletter
 fields of the shop are only decoration; its layout is made for a computer screen; clicks may move if the HTML of the shop changes.

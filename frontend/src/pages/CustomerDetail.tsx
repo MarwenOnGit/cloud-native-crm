@@ -35,8 +35,8 @@ export function CustomerDetail() {
               [
                 ['Email', data.email],
                 ['Phone', data.phone],
-                ['Industry', data.industry],
-                ['Address', [data.address, data.city, data.country].filter(Boolean).join(', ')],
+                ['Interest', data.industry],
+                ['Delivery address', [data.address, data.city, data.country].filter(Boolean).join(', ')],
                 ['Customer since', formatDay(data.created_at.slice(0, 10))],
                 ['Notes', data.notes],
               ] as const

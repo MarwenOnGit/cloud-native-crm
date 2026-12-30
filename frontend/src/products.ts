@@ -1,4 +1,4 @@
-/** Fictional products of the demonstration shop, by category. Prices in US dollars, as shown in site.html. */
+/** Fictional products of the demonstration shop, by category. Prices in dinars, as shown in site.html. */
 export const PRODUCTS: Record<string, [name: string, price: number][]> = {
   Electronics: [
     ['Smart watches', 19],
