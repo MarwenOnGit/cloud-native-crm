@@ -38,8 +38,10 @@ echo "PASS cancelled, every user is back on $initial"
 
 echo
 echo "== 0.2.1 corrects it"
+cancelled=$SECONDS
 # The exposure covers the last minute: do not charge the first version's failures to the second
 until grep -q '"0"\]' <<<"$(curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=crm:exposed_tnd')"; do
+  [ $((SECONDS - cancelled)) -lt 120 ] || { echo "FAIL the exposure did not return to zero"; exit 1; }
   sleep 2
 done
 uv run --all-packages python scripts/release.py deal-service 0.2.1 --record docs/evidence/releases
