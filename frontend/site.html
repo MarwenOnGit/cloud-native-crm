@@ -4,54 +4,49 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Vitrine de démonstration</title>
+    <title>Souk Express, boutique de démonstration</title>
     <style>
-      body { margin: 0; font: 18px/1.6 system-ui, sans-serif; color: #17212b; background: #fff; }
-      section { min-height: 80vh; padding: 10vh max(24px, calc(50vw - 340px)); }
+      body { margin: 0; font: 17px/1.5 system-ui, sans-serif; color: #17212b; background: #fff; }
+      section { position: relative; padding: 56px max(20px, calc(50vw - 500px)); }
       section:nth-of-type(even) { background: #f4f6f8; }
-      h1, h2 { line-height: 1.2; }
-      a, button { color: #1b64be; }
+      h1, h2, h3, p { margin: 0 0 12px; line-height: 1.25; }
+      a { color: #1b64be; }
       label { display: block; margin: 16px 0; }
-      input, textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px; font: inherit; }
-      button { padding: 10px 20px; font: inherit; color: #fff; background: #1b64be; border: 0; cursor: pointer; }
+      input { display: block; width: 100%; max-width: 480px; box-sizing: border-box; padding: 10px; font: inherit; }
+      button { padding: 10px 18px; font: inherit; color: #fff; background: #1b64be; border: 0; border-radius: 6px; cursor: pointer; }
       button:disabled { opacity: 0.5; }
+      button[type='button'] { color: #1b64be; background: #deebfb; }
       small { display: block; margin: 16px 0; color: #5a6672; }
+      .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+      article { padding: 20px; background: #fff; border: 1px solid #dde3e8; border-radius: 10px; }
+      .picture { font-size: 64px; line-height: 1.2; text-align: center; }
+      .cart { position: fixed; top: 12px; right: 16px; z-index: 1; padding: 8px 14px; color: #fff; background: #17212b; border-radius: 20px; text-decoration: none; }
       .heatmap { position: absolute; top: 0; left: 0; }
       .legend { position: fixed; bottom: 0; left: 0; margin: 0; padding: 8px 16px; color: #fff; background: #17212b; }
-      section { position: relative; }
-      section[data-seconds]::after { content: attr(data-seconds) ' de lecture'; position: absolute; top: 16px; right: 24px; color: #5a6672; }
+      section[data-seconds]::after { content: attr(data-seconds) ' de lecture'; position: absolute; bottom: 12px; right: 24px; color: #5a6672; }
     </style>
   </head>
   <body>
+    <a class="cart" href="#contact">Panier : 0</a>
     <section id="accueil">
-      <h1>Votre équipe commerciale, enfin organisée</h1>
-      <p>Un CRM simple, sa mise en place et la formation de vos équipes.</p>
-      <p><a href="#contact">Demander une démonstration</a></p>
-      <small>Entreprise fictive : site de démonstration d'un projet académique.</small>
+      <h1>Souk Express</h1>
+      <p>Électronique, maison et sport, au même endroit.</p>
+      <p><a href="#electronique">Voir les articles</a></p>
+      <small>Boutique fictive d'un projet académique : aucun paiement, aucune livraison.
+        Vos clics et votre temps de lecture sont mesurés pour choisir les produits et les publicités. Sans
+        commande, ils sont enregistrés sans votre nom.</small>
     </section>
-    <section id="licences">
-      <h2>Licences CRM</h2>
-      <p>Clients, contacts, affaires et activités au même endroit.</p>
-    </section>
-    <section id="migration">
-      <h2>Migration de données</h2>
-      <p>Nous reprenons vos fichiers clients existants.</p>
-    </section>
-    <section id="formation">
-      <h2>Formation</h2>
-      <p>Vos équipes apprennent sur leurs propres données.</p>
-    </section>
+    <section id="electronique"><h2>Électronique</h2></section>
+    <section id="maison"><h2>Maison</h2></section>
+    <section id="sport"><h2>Sport</h2></section>
     <section id="contact">
-      <h2>Nous contacter</h2>
+      <h2>Votre commande</h2>
+      <p id="order">Votre panier est vide.</p>
+      <button type="button" id="empty">Vider le panier</button>
       <form>
-        <label>Entreprise <input name="name" required maxlength="200" autocomplete="organization" /></label>
+        <label>Nom <input name="name" required maxlength="200" autocomplete="name" /></label>
         <label>E-mail <input name="email" type="email" required autocomplete="email" /></label>
-        <label>Message <textarea name="message" rows="4" maxlength="2000"></textarea></label>
-        <small>
-          Ce site mesure, dans votre navigateur, le temps passé sur chaque partie, vos clics et la campagne
-          qui vous a amené. Ces mesures ne sont transmises qu'avec ce formulaire.
-        </small>
-        <button>Envoyer</button>
+        <button>Commander</button>
         <p role="status"></p>
       </form>
     </section>

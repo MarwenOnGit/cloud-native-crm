@@ -129,6 +129,22 @@ acceptable at this scale.
 
 ## 5. What makes this platform different
 
+### From clicks to decisions
+
+The shop (`frontend/site.html`, `src/site.ts`) has no backend of its own. It keeps the cart and the visit
+in the browser, then writes one activity through the existing API: with the order, or under the customer
+"Anonymous visitors" when the visitor leaves without buying. `src/visits.ts` defines the format of its
+notes. The Marketing page (`src/marketing.ts`) and the heatmap (`src/heatmap.ts`) read them back.
+
+| | Sells well for its clicks | Sells little |
+|---|---|---|
+| **At least the average clicks** | Advertise it | Review its price or description |
+| **Fewer** | Make it more visible | Do not promote |
+
+No suggestion below 50 clicks in total. The page reads the 200 latest notes.
+
+### Operations
+
 Most monitoring says "the error rate is 12%". This one says what that means for the business, and
 acts on it.
 

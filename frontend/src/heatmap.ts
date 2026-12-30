@@ -1,27 +1,7 @@
-// Heatmap of the showcase website, drawn on the website itself: /site.html?heatmap
-import { request, type Activity, type Page } from './api'
-
-/** Where a click landed: section, position of the element in it (0 is the section), % across, % down. */
-export type Click = [section: string, element: number, x: number, y: number]
-export interface Visit {
-  seconds: Record<string, number>
-  clicks: Click[]
-}
+// Heatmap of the demonstration shop, drawn on the website itself: /site.html?heatmap
+import { loadVisits, type Click, type Visit } from './visits'
 
 const RADIUS = 45
-
-/** Reads back the notes written by site.ts. */
-export function parse(notes: string): Visit {
-  const part = (name: string) => notes.match(`(?:^| \\| )${name}: ([^|]*) \\| `)?.[1] ?? ''
-  return {
-    seconds: Object.fromEntries(
-      [...part('Read').matchAll(/(\w+) (\d+) s/g)].map(([, section, n]) => [section, Number(n)]),
-    ),
-    clicks: [...part('Clicks').matchAll(/(\w+)\.(\d+) (\d+) (\d+)/g)].map(
-      ([, section, ...n]) => [section, ...n.map(Number)] as Click,
-    ),
-  }
-}
 
 export function elements(section: string): Element[] {
   const found = document.querySelector(`section[id="${section}"]`)
@@ -63,7 +43,7 @@ export function showHeatmap() {
   canvas.className = 'heatmap'
   const legend = document.body.appendChild(document.createElement('p'))
   legend.className = 'legend'
-  let sent: Visit[] = []
+  let sent: Pick<Visit, 'seconds' | 'clicks'>[] = []
   let problem = ''
 
   function refresh() {
@@ -75,15 +55,11 @@ export function showHeatmap() {
     for (const section of document.querySelectorAll('section'))
       section.dataset.seconds = `${visits.reduce((sum, v) => sum + (v.seconds[section.id] ?? 0), 0)} s`
     legend.textContent =
-      problem || `${clicks.length} clics : ${sent.length} visites reçues par le CRM, et la visite en cours`
+      problem || `${clicks.length} clics : ${sent.length} visites enregistrées, et la visite en cours`
   }
   async function load() {
     try {
-      // shortcut: the 200 latest notes only, read more pages when there are more leads
-      const { items } = await request<Page<Activity>>('activities?type=note&limit=200')
-      sent = items
-        .filter((a) => a.subject.startsWith('Website lead from '))
-        .map((a) => parse(a.notes ?? ''))
+      sent = await loadVisits()
       problem = ''
     } catch {
       problem = 'Le CRM ne répond pas.'

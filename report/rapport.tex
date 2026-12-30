@@ -2,9 +2,9 @@
 \usepackage{modele-enit}
 
 \champ{module}{Administration système}
-\champ{titre}{CRM Cloud-Native}
-\champ{soustitre}{Une plateforme qui chiffre ses pannes et annule ses mauvaises versions}
-\champ{description}{Conception, déploiement et supervision d’une application de gestion commerciale en microservices}
+\champ{titre}{Souk Express}
+\champ{soustitre}{Une boutique en ligne dont les clics aident à choisir quoi vendre et où faire sa publicité}
+\champ{description}{Conception, déploiement et supervision d’une boutique e-commerce et de son CRM en microservices}
 \champ{technologies}{FastAPI · React · PostgreSQL · Docker · Kubernetes · Prometheus · Grafana · GitHub Actions}
 \champ{auteurs}{Marouan Ben Hmed \quad et \quad Beylessen Jendoubi}
 \champ{classe}{3AINFO2}
@@ -18,18 +18,17 @@
 
 \section{Introduction}
 \subsection{Contexte}
-Un CRM (\emph{Customer Relationship Management}) rassemble ce qu'une équipe commerciale sait de ses clients : qui ils sont, à qui parler, quelles ventes sont en cours et ce qui a déjà été dit. Quand il s'arrête, l'équipe ne peut plus travailler sur ses ventes. Ce projet construit une telle application en microservices et couvre tout son cycle de vie : conception, développement, conteneurisation, déploiement sur Kubernetes, supervision et intégration continue. Il a été réalisé en binôme.
+Une boutique en ligne sait ce qu'elle vend. Elle sait moins bien ce que ses visiteurs ont regardé sans l'acheter, et quelle publicité les a amenés. Ce sont pourtant ces informations qui aident à choisir le prochain produit et la prochaine campagne. Ce projet construit une boutique de démonstration, \emph{Souk Express}, qui mesure les visites, et un CRM (\emph{Customer Relationship Management}) en microservices qui les reçoit et les transforme en suggestions. Il couvre tout le cycle de vie de l'application : conception, développement, conteneurisation, déploiement sur Kubernetes, supervision et intégration continue. Il a été réalisé en binôme.
 
-\subsection{Ce qui distingue la plateforme}
-Un outil de supervision classique annonce « 12 \% des requêtes échouent ». Un commercial ne sait pas quoi faire de ce chiffre, et l'équipe technique ne sait pas s'il faut se lever la nuit. Nous avons donc ajouté deux mécanismes.
-
-\begin{encadre}{Une panne a un prix, et une mauvaise version s'annule seule}
-\textbf{Le prix.} La plateforme traduit en dinars toute panne qui touche les affaires : la valeur des affaires en cours sur lesquelles personne ne peut travailler. Avec les données de démonstration, l'arrêt du service des affaires expose 152\,800 dinars, et l'alerte se déclenche en 21 secondes.\par\smallskip
-\textbf{L'annulation.} Une nouvelle version reçoit d'abord une partie du trafic réel, environ un tiers avec deux copies stables. Un script la compare à la version actuelle et la retire si elle est moins bonne. Une version volontairement défectueuse a été annulée en 15 secondes ; sa correction a ensuite été acceptée.
+\subsection{Ce qui distingue le projet}
+\begin{encadre}{Des clics aux décisions}
+\textbf{Observer.} La boutique enregistre les clics, le temps passé sur chaque rayon et la publicité d'origine, y compris quand le visiteur repart sans acheter. Une carte de chaleur affiche ces clics sur la boutique elle-même.\par\smallskip
+\textbf{Décider.} La page Marketing du CRM compare l'intérêt et les ventes. Elle propose pour chaque produit de le promouvoir, de revoir son prix, de le rendre plus visible ou de ne pas le promouvoir, et classe les campagnes selon leurs ventes par visite.
 \end{encadre}
 
 \subsection{Objectifs}
 \begin{itemize}
+\item Aider à choisir les produits et les publicités à partir du comportement des visiteurs.
 \item Découper l'application en services indépendants, chacun propriétaire de ses données.
 \item Pouvoir tout reconstruire sur un ordinateur portable, sans compte cloud, avec une commande par environnement.
 \item Prouver chaque affirmation par une vérification qui s'exécute, et conserver sa sortie dans \code{docs/evidence/}.
@@ -40,6 +39,8 @@ Un outil de supervision classique annonce « 12 \% des requêtes échouent ». U
 \begin{table}[H]\centering\small
 \begin{tabularx}{\textwidth}{@{}P{26mm}Y@{}}\toprule
 \textbf{Module}&\textbf{Fonctions}\\\midrule
+Boutique&Parcourir des articles, remplir un panier, commander ; mesure des visites, sans serveur propre\\
+Marketing&Clics et ventes par produit, intérêt par catégorie, résultats par campagne, suggestions, carte de chaleur\\
 Clients&Créer, consulter, modifier, archiver ; coordonnées ; recherche et filtre par statut\\
 Contacts&Créer, consulter, modifier, supprimer ; rattachés à un client ; recherche\\
 Affaires&Créer, consulter, modifier, supprimer ; étape et valeur en dinars ; vue en colonnes par étape\\
@@ -104,7 +105,7 @@ PostgreSQL&Les services se déclarent « non prêts » et reviennent seuls ensui
 \begin{table}[H]\centering\small
 \begin{tabularx}{\textwidth}{@{}P{32mm}l P{24mm}Y@{}}\toprule
 \textbf{Service}&\textbf{Port}&\textbf{Base}&\textbf{Responsabilité}\\\midrule
-\code{frontend}&8080&aucune&Interface React servie par nginx\\
+\code{frontend}&8080&aucune&Boutique et interface du CRM, servies par nginx\\
 \code{gateway}&8000&aucune&Point d'entrée de l'API, tableau de bord, comptage des échecs\\
 \code{customer-service}&8001&\code{customer_db}&Clients\\
 \code{contact-service}&8002&\code{contact_db}&Contacts\\
@@ -149,13 +150,46 @@ La passerelle attribue à chaque requête un identifiant, transmis à tous les s
 \includegraphics[width=.8\textwidth]{../docs/evidence/screenshots/app-customer.png}
 \caption{Fiche d'un client : ses contacts, ses affaires et son historique viennent de quatre services}\end{figure}
 
-\subsection{Du site vitrine au CRM}
-Une page publique de démonstration (\code{/site.html}) est servie par la même image que l'interface. Elle mesure la visite dans le navigateur seulement : la campagne d'origine (\code{utm_campaign}), le temps passé sur chaque partie et la position des clics. Le formulaire de contact transmet ces mesures au CRM, qui reçoit un client et une activité par l'API existante. Aucun service n'a été modifié. Le script \code{scripts/bots.py} simule des visiteurs dans un vrai navigateur, puis vérifie que le CRM a reçu chaque demande. Leur comportement est aléatoire : il teste la liaison et ne dit rien de l'efficacité d'une campagne.
-
-La même page, ouverte avec \code{?heatmap}, affiche tous ces clics sur le site lui-même. Chaque clic est enregistré par rapport à l'élément visé, et non à l'écran : il reste donc bien placé sur un téléphone comme sur un ordinateur. La visite en cours dans un autre onglet du même navigateur apparaît immédiatement, sans serveur, grâce à l'événement \code{storage} ; les autres arrivent par le CRM.
+\section{Des clics aux décisions}\label{sec:marketing}
+\subsection{La boutique}
+\emph{Souk Express} propose douze articles fictifs dans trois rayons. Elle est entièrement dans le navigateur : les articles sont dans le code de la page, et le panier dans le stockage local. Il n'y a ni paiement ni livraison.
 \begin{figure}[H]\centering
-\includegraphics[width=.62\textwidth]{../docs/evidence/screenshots/site-heatmap.png}
-\caption{Carte de chaleur du site vitrine, avec des visites simulées}\end{figure}
+\includegraphics[width=.72\textwidth]{../docs/evidence/screenshots/shop.png}
+\caption{La boutique de démonstration}\end{figure}
+
+\subsection{Ce qui est mesuré}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}P{38mm}Y@{}}\toprule
+\textbf{Mesure}&\textbf{À quoi elle sert}\\\midrule
+Clics sur chaque article&L'intérêt, même sans achat\\
+Panier commandé&Les ventes\\
+Campagne (\code{utm_campaign})&La publicité qui a amené le visiteur\\
+Temps par rayon, position des clics&La mise en page : ce qui est vu, ce qui est ignoré\\\bottomrule
+\end{tabularx}\caption{Mesures d'une visite}\end{table}
+
+Une commande crée un client et une activité dans le CRM. Un visiteur qui repart sans commander est enregistré aussi, sans nom, au moment où il quitte la page : sans lui, les produits regardés mais jamais achetés seraient invisibles. Les deux passent par l'API existante ; aucun service n'a été modifié. La boutique annonce ces mesures dès l'accueil. Une vraie boutique devrait en plus recueillir le consentement du visiteur.
+
+\subsection{La carte de chaleur}
+La boutique ouverte avec \code{?heatmap} affiche les clics sur sa propre mise en page. Chaque clic est enregistré par rapport à l'élément visé, et non à l'écran : il reste bien placé sur un téléphone comme sur un ordinateur. La visite en cours dans un autre onglet du même navigateur apparaît immédiatement, grâce à l'événement \code{storage} ; les autres arrivent par le CRM.
+\begin{figure}[H]\centering
+\includegraphics[width=.72\textwidth]{../docs/evidence/screenshots/shop-heatmap.png}
+\caption{Carte de chaleur, avec des visites simulées}\end{figure}
+
+\subsection{Les suggestions}
+La règle est volontairement simple, pour pouvoir être vérifiée à la main. Un article est \emph{populaire} s'il reçoit au moins la moyenne des clics par article. Il \emph{se vend bien} si ses ventes par clic atteignent celles de l'ensemble de la boutique.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}P{32mm}Y Y@{}}\toprule
+&\textbf{Se vend bien}&\textbf{Se vend peu}\\\midrule
+\textbf{Populaire}&Faire de la publicité&Revoir le prix ou la description\\
+\textbf{Peu regardé}&Rendre plus visible&Ne pas promouvoir\\\bottomrule
+\end{tabularx}\caption{Suggestion pour chaque article}\end{table}
+En dessous de 50 clics au total, aucune suggestion n'est donnée : elle serait due au hasard. Les clics par catégorie indiquent dans quel rayon chercher le prochain produit, et les ventes par visite quelle campagne poursuivre.
+\begin{figure}[H]\centering
+\includegraphics[width=.86\textwidth]{../docs/evidence/screenshots/marketing.png}
+\caption{La page Marketing du CRM, avec des visites simulées}\end{figure}
+
+\subsection{Visites simulées}
+Le projet n'a pas de vrais clients. \code{scripts/bots.py} ouvre la boutique dans un vrai navigateur, clique, achète ou repart, puis vérifie que le CRM a reçu chaque visite. Les goûts de ces visiteurs sont tirés au hasard à chaque exécution : ils prouvent que la chaîne fonctionne, pas qu'un produit ou une campagne est meilleur.
 
 \section{Conteneurisation avec Docker}
 \subsection{Images}
@@ -378,7 +412,7 @@ Code commun et passerelle&19&Journaux, mesures, délais, pannes d'un service\\
 Quatre services&35&Chaque opération, sur un vrai PostgreSQL\\
 À travers la passerelle&6&Les services réels ensemble, dont l'arrêt de l'un d'eux\\
 Décision de publication&15&Annuler, attendre ou promouvoir, selon les mesures\\
-Interface et site vitrine&6&Affichage, formulaires, erreurs\\
+Interface, boutique, marketing&9&Affichage, commande, visite sans achat, suggestions\\
 Règles Prometheus&5&Montant exposé, alertes\\\bottomrule
 \end{tabularx}\caption{Tests automatisés}\end{table}
 Trois scripts vérifient ensuite les environnements complets, sur Docker, sur Kubernetes et pour la supervision (\code{scripts/check-*.sh}).
@@ -398,12 +432,13 @@ Une version avec 4 échecs sur 100 requêtes était promue&Moins de 5 erreurs : 
 Un seul échec, à faible trafic, chiffrait toutes les affaires&La part en échec d'un seul appel vaut 100 \%&Au moins cinq échecs par minute\\\bottomrule
 \end{tabularx}\caption{Principaux problèmes et corrections}\end{table}
 
-Les trois derniers défauts touchaient les deux mécanismes distinctifs. Les démonstrations ne les montraient pas : ils ont été trouvés en relisant le code avec l'intention de le mettre en échec. Chacun a maintenant un test.
+Les trois derniers défauts touchaient le chiffrage des pannes et la publication des versions. Les démonstrations ne les montraient pas : ils ont été trouvés en relisant le code avec l'intention de le mettre en échec. Chacun a maintenant un test.
 
 Le deuxième problème a demandé le plus de travail. À charge constante, il n'apparaissait jamais. Nous avons donc enregistré le type exact de chaque délai dépassé : tous concernaient l'ouverture de la connexion.
 
 \section{Résultats}
 \begin{itemize}
+\item Chaque visite simulée de la boutique est arrivée dans le CRM, avec ou sans achat, et la page Marketing en tire une suggestion par produit.
 \item L'application complète démarre avec une commande, sur Docker comme sur Kubernetes.
 \item Une mise à jour, un retour arrière et la perte d'un pod n'ont provoqué aucun échec visible lors de la vérification finale.
 \item Une panne est chiffrée et signalée en 21 secondes.
@@ -423,11 +458,12 @@ Seules les affaires ont un prix : l'arrêt d'un autre service déclenche une ale
 Le script de publication tourne sur le poste de l'opérateur&Un contrôleur dans le cluster, comme Argo Rollouts\\
 Les alertes ne sont pas envoyées&Alertmanager, vers un courriel ou une messagerie\\
 Les affaires d'un client archivé restent comptées&Les exclure du total\\
-Le site vitrine ne transmet rien sans formulaire, et chaque envoi crée un client&Un service de collecte, et la recherche d'un client existant\\\bottomrule
+Les visites sont simulées, et la page Marketing lit les 200 dernières&De vrais visiteurs, avec leur consentement, et un service de collecte dédié\\
+Chaque commande crée un nouveau client&Rechercher d'abord un client existant\\\bottomrule
 \end{tabularx}\caption{Limites connues}\end{table}
 
 \section{Conclusion}
-Ce projet a produit une application de gestion commerciale complète, découpée en services indépendants, déployée sur Kubernetes et supervisée. Son apport est de relier la technique au métier : une panne s'exprime en dinars, et ce même suivi permet d'écarter une mauvaise version avant qu'elle n'atteigne tous les utilisateurs. La leçon principale est qu'un système réparti doit être éprouvé pendant qu'il change. Les défauts les plus instructifs n'apparaissaient qu'au moment où des pods démarraient ou s'arrêtaient sous charge.
+Ce projet a produit une boutique en ligne et le CRM qui l'accompagne, découpé en services indépendants, déployé sur Kubernetes et supervisé. Son apport est de relier le comportement des visiteurs aux choix commerciaux : ce qu'ils regardent, ce qu'ils achètent et la publicité qui les amène deviennent des suggestions simples et vérifiables. La plateforme protège cet usage : une panne est signalée avec la valeur des ventes bloquées, et une mauvaise version est retirée avant d'atteindre tous les utilisateurs. La leçon principale est qu'un système réparti doit être éprouvé pendant qu'il change.
 
 \begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}
 \bibitem{newman} S. Newman, \emph{Building Microservices}, 2\ieme{} édition, O'Reilly, 2021.
@@ -449,8 +485,8 @@ Le code est public : \url{https://github.com/MarwenOnGit/cloud-native-crm}.
 cp .env.example .env && docker compose up --build --wait   # http://localhost:8080
 ./scripts/k8s-up.sh                                        # http://localhost:8081
 uv run --all-packages python scripts/seed.py http://127.0.0.1:8081
-./scripts/check-k8s.sh           # section 8
-./scripts/check-monitoring.sh    # section 9
-./scripts/demo-release.sh        # section 10
+./scripts/check-k8s.sh           # section 9
+./scripts/check-monitoring.sh    # section 10
+./scripts/demo-release.sh        # section 11
 \end{lstlisting}
 \end{document}

@@ -5,7 +5,7 @@ import { request, useCustomerNames, type Dashboard as Data } from '../api'
 import { Badge, PageHeader, Problem } from '../components'
 import { formatCompact, formatMoment, formatMoney, label } from '../format'
 
-function Tile({ name, value, note }: { name: string; value?: string | number; note?: string }) {
+export function Tile({ name, value, note }: { name: string; value?: string | number; note?: string }) {
   return (
     <div className="tile">
       <span>{name}</span>
@@ -20,7 +20,7 @@ interface Row {
   value: number
 }
 
-function BarPanel({
+export function BarPanel({
   title,
   rows,
   unit,
@@ -68,7 +68,7 @@ function BarPanel({
                 }}
                 itemStyle={{ color: 'var(--ink)' }}
               />
-              <Bar dataKey="value" fill="var(--series)" barSize={20} radius={[0, 4, 4, 0]}>
+              <Bar dataKey="value" fill="var(--series)" barSize={20} radius={[0, 4, 4, 0]} isAnimationActive={false}>
                 <LabelList
                   dataKey="value"
                   position="right"

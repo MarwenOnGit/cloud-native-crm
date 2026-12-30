@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router'
 import { CustomerDetail } from './pages/CustomerDetail'
 import { Dashboard } from './pages/Dashboard'
+import { Marketing } from './pages/Marketing'
 import { Pipeline } from './pages/Pipeline'
 import { ResourceList } from './ResourceList'
 import { activities, contacts, customers, deals } from './resources'
@@ -14,16 +15,17 @@ export function App() {
           <NavLink to="/" end>
             Dashboard
           </NavLink>
+          <NavLink to="/marketing">Marketing</NavLink>
           <NavLink to="/customers">Customers</NavLink>
           <NavLink to="/contacts">Contacts</NavLink>
           <NavLink to="/deals">Deals</NavLink>
           <NavLink to="/activities">Activities</NavLink>
-          <a href="/site.html?heatmap">Website heatmap</a>
         </nav>
       </aside>
       <main>
         <Routes>
           <Route index element={<Dashboard />} />
+          <Route path="marketing" element={<Marketing />} />
           <Route path="customers" element={<ResourceList key="customers" config={customers} />} />
           <Route path="customers/:id" element={<CustomerDetail />} />
           <Route path="contacts" element={<ResourceList key="contacts" config={contacts} />} />

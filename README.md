@@ -1,16 +1,18 @@
-# Cloud-Native CRM
+# Souk Express: a shop whose clicks decide what to sell
 
-A CRM built as microservices: React frontend, FastAPI services, PostgreSQL, Docker, Kubernetes,
-Prometheus, Grafana and GitHub Actions. Academic project.
+A demonstration e-commerce shop, and the CRM behind it. The shop records what visitors click, read and
+buy, and which advertisement brought them. The CRM turns that into decisions:
 
-Two things make it different:
+- **Which product to promote?** Interest compared with sales, with a suggestion for each product.
+- **Which kind of new product?** Clicks by category.
+- **Which advertisement?** Buyers and sales per visit, by campaign.
+- **What do visitors see?** A heatmap of the clicks, drawn on the shop itself.
 
-- **An outage has a price.** When deals are affected, monitoring says how many dinars of open deals
-  cannot be worked on, not only how many requests fail.
-- **A bad release cancels itself.** A new version first gets part of the real traffic. If it does
-  worse than the current one, it is removed, and the decision is recorded.
+![The Marketing page, with simulated visits](docs/evidence/screenshots/marketing.png)
 
-![A stopped service, priced in Grafana](docs/evidence/screenshots/grafana-outage.png)
+The shop runs entirely in the browser. The CRM is built as microservices: React, FastAPI, PostgreSQL,
+Docker, Kubernetes, Prometheus, Grafana and GitHub Actions. An outage is priced in dinars of blocked
+deals, and a bad release cancels itself. Academic project: products, prices and orders are fictional.
 
 | Read | For |
 |---|---|
@@ -33,13 +35,16 @@ docker compose up --build --wait        # http://localhost:8080
 docker compose run --rm seed            # optional demo data
 ```
 
-The same frontend serves a showcase website at `/site.html`. It measures the visit in the browser:
-the campaign (`?utm_campaign=facebook`), the seconds spent on each section and the clicks. The contact
-form sends them to the CRM as a new customer and an activity. `/site.html?heatmap` draws the clicks on
-the website: at once for a visit in another tab of the same browser, from the CRM for the others. Simulated visitors, which add test leads:
+| Page | Address |
+|---|---|
+| Shop | `/site.html?utm_campaign=facebook` (any campaign name) |
+| Heatmap, live for a visit in another tab of the same browser | `/site.html?heatmap` |
+| Suggestions | `/marketing` |
+
+Simulated visitors, about 2 seconds each. Their tastes are random: they add test data, not evidence.
 
 ```bash
-uv run --all-packages --with playwright==1.66.1 python scripts/bots.py http://127.0.0.1:8080 10
+uv run --all-packages --with playwright==1.66.1 python scripts/bots.py http://127.0.0.1:8080 30
 ```
 
 | Task | Command |

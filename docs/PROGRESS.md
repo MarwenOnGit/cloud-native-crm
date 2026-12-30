@@ -9,7 +9,8 @@
 - Deadline: Thursday 2026-12-31. Module: Administration système.
 - No authentication: not in the specification; listed as a limitation.
 - Report in French, on the ENIT template reused from the Big Data project. Code and repository docs in English.
-- Distinctive feature: outages priced in dinars, and releases that cancel themselves (ARCHITECTURE.md, section 5).
+- Subject since 2026-12-30: an e-commerce shop whose clicks guide products and advertising (ARCHITECTURE.md,
+  section 5). Priced outages and self-cancelling releases remain, as operations.
 
 ## Phase 2: Application - done (approved 2026-12-29)
 Built: four services with migrations, gateway, frontend, demo data, local runner.
@@ -87,21 +88,19 @@ notes), `README.md`. The figures come from `docs/evidence/`.
 Verified on 2026-12-30: the report compiles and every page was looked at; every slide was rendered with
 LibreOffice and looked at. Not opened in PowerPoint itself.
 
-## Showcase website - done
-Built: `frontend/site.html`, `frontend/src/site.ts` (visit measured in the browser, sent with the contact
-form through the existing API), `frontend/src/heatmap.ts` (clicks drawn on the site), `scripts/bots.py`
-(simulated visitors). No backend change.
+## Shop and marketing - done
+Built, frontend only: the shop (`site.html`, `src/site.ts`, `src/products.ts`), the format of a visit
+(`src/visits.ts`), the heatmap (`src/heatmap.ts`), the Marketing page (`src/marketing.ts`,
+`pages/Marketing.tsx`), and simulated visitors (`scripts/bots.py`).
 
-Verified on 2026-12-30: frontend lint, build and 6 tests; `./scripts/check-compose.sh`; `bots.py` against
-a separate Compose project, where the CRM received every form sent. Not run on Kubernetes.
+Verified on 2026-12-30 in Chrome, on a separate Compose project: 30 simulated visits, 30 records in the
+CRM; a click in one tab appears on the heatmap of the other in 0.3 s and is not counted twice; no console
+error. 9 frontend tests.
 
-The heatmap was checked in Chrome: a click in one tab appears in the other within 0.3 s, is not counted
-twice once the form is sent, and lands on the same element at 1200 and 420 pixels.
+Known limits: simulated visits only; the 200 latest notes are read; each order creates a new customer;
+no consent banner; clicks may move if the HTML of the shop changes.
 
-Known limits: visits without a form are not reported; each form creates a new customer; the heatmap reads
-the 200 latest notes, and earlier clicks may move if the HTML of the site changes.
-
-## Review of the two distinctive features - done
+## Review of priced outages and releases - done
 Found by trying to break them; each was reproduced by a failing test before the fix:
 - A cancelled release that contained a migration stopped the current version from restarting. It now
   accepts a newer database (`crm_common/migrations.py`). Replayed with the real images.
@@ -112,7 +111,7 @@ Found by trying to break them; each was reproduced by a failing test before the 
 - A null character or a huge number in a request answered 500, or dropped the connection. Now 422.
 - 0.2.1 of the demonstration sorted each page, not the whole list. The database sorts now.
 
-Verified on 2026-12-30: 75 backend and 6 frontend tests, 5 alert rule tests; on the cluster,
+Verified on 2026-12-30: 75 backend tests, 5 alert rule tests; on the cluster,
 `check-k8s.sh`, `check-monitoring.sh` (alert after 21 s) and `demo-release.sh` (0.2.0 cancelled after
 15 s, 0.2.1 promoted after 46 s). Phase 5 evidence, report and slides show this run. Phase 4 evidence is
 the earlier run, with its 5 failed requests; the new one had none.
