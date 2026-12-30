@@ -149,6 +149,9 @@ La passerelle attribue à chaque requête un identifiant, transmis à tous les s
 \includegraphics[width=.8\textwidth]{../docs/evidence/screenshots/app-customer.png}
 \caption{Fiche d'un client : ses contacts, ses affaires et son historique viennent de quatre services}\end{figure}
 
+\subsection{Du site vitrine au CRM}
+Une page publique de démonstration (\code{/site.html}) est servie par la même image que l'interface. Elle mesure la visite dans le navigateur seulement : la campagne d'origine (\code{utm_campaign}) et le temps passé sur chaque partie. Le formulaire de contact transmet ces mesures au CRM, qui reçoit un client et une activité par l'API existante. Aucun service n'a été modifié. Le script \code{scripts/bots.py} simule des visiteurs dans un vrai navigateur, puis vérifie que le CRM a reçu chaque demande. Leur comportement est aléatoire : il teste la liaison et ne dit rien de l'efficacité d'une campagne.
+
 \section{Conteneurisation avec Docker}
 \subsection{Images}
 Chaque composant a son Dockerfile, en deux étapes : la première installe les dépendances, la seconde ne garde que le résultat. Les processus tournent sans droits d'administrateur. Les dépendances externes sont installées avant le code : cette couche, mise en cache, sert aux cinq services Python.
@@ -368,7 +371,7 @@ Code commun et passerelle&19&Journaux, mesures, délais, pannes d'un service\\
 Quatre services&32&Chaque opération, sur un vrai PostgreSQL\\
 À travers la passerelle&6&Les services réels ensemble, dont l'arrêt de l'un d'eux\\
 Décision de publication&13&Annuler, attendre ou promouvoir, selon les mesures\\
-Interface&5&Affichage, formulaires, erreurs\\
+Interface et site vitrine&6&Affichage, formulaires, erreurs\\
 Règles Prometheus&4&Montant exposé, alertes\\\bottomrule
 \end{tabularx}\caption{Tests automatisés}\end{table}
 Trois scripts vérifient ensuite les environnements complets, sur Docker, sur Kubernetes et pour la supervision (\code{scripts/check-*.sh}).
@@ -405,7 +408,8 @@ Au début d'un pic soudain, quelques requêtes échouent (5 sur 9\,000), le temp
 Le canary partage la base : une migration doit rester compatible avec l'ancienne version&Migrations en deux temps\\
 Le script de publication tourne sur le poste de l'opérateur&Un contrôleur dans le cluster, comme Argo Rollouts\\
 Les alertes ne sont pas envoyées&Alertmanager, vers un courriel ou une messagerie\\
-Les affaires d'un client archivé restent comptées&Les exclure du total\\\bottomrule
+Les affaires d'un client archivé restent comptées&Les exclure du total\\
+Le site vitrine ne transmet rien sans formulaire, et chaque envoi crée un client&Un service de collecte, et la recherche d'un client existant\\\bottomrule
 \end{tabularx}\caption{Limites connues}\end{table}
 
 \section{Conclusion}

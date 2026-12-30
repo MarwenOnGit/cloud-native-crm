@@ -87,6 +87,15 @@ notes), `README.md`. The figures come from `docs/evidence/`.
 Verified on 2026-12-30: the report compiles and every page was looked at; every slide was rendered with
 LibreOffice and looked at. Not opened in PowerPoint itself.
 
+## Showcase website - done, not pushed
+Built: `frontend/site.html`, `frontend/src/site.ts` (visit measured in the browser, sent with the contact
+form through the existing API), `scripts/bots.py` (simulated visitors). No backend change.
+
+Verified on 2026-12-30: frontend lint, build and 6 tests; `./scripts/check-compose.sh`; `bots.py` against
+a separate Compose project, where the CRM received every form sent. Not run on Kubernetes.
+
+Known limits: visits without a form are not reported; each form creates a new customer.
+
 ## Known limits
 - At the start of a sudden peak a few requests fail (5 of 9,000) until new pods are ready.
 - One node and one PostgreSQL: either one stopping stops everything.
