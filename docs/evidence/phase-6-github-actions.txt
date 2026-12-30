@@ -1,0 +1,44 @@
+Run        https://github.com/MarwenOnGit/cloud-native-crm/actions/runs/52641312572
+Commit     3e5baecc27c77e77f07f95828ffeb972707a9a20
+Trigger    push on main
+Result     success
+Started    2026-12-29T23:57:27Z
+Finished   2026-12-30T00:05:04Z
+
+Jobs
+  frontend       success  15 s
+  configuration  success  14 s
+  backend        success  29 s
+  images         success  63 s
+  deploy         success  388 s
+  publish        skipped  off by default
+
+Release demonstration, on the temporary cluster of the deploy job
+== 0.2.0 sorts deals by closing date, and forgets that a deal may have none
+deal-service: crm/deal-service:0.1.0 -> crm/deal-service:0.2.0, one canary pod
+   5 s  |  stable   318 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 0 TND
+  10 s  |  stable   262 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 1,288 TND
+  15 s  |  stable   237 requests,   0.0% failed  |  canary    94 requests,  28.2% failed  |  exposed 3,681 TND
+
+CANCELLED: 28.2% of its requests fail, against 0.0% for the current version
+Deals exposed at worst: 3,681 TND of 152,800. Estimate without a canary: 43,105 TND.
+Recorded in docs/evidence/releases/deal-service-0.2.0.json
+PASS cancelled, every user is back on crm/deal-service:0.1.0
+
+== 0.2.1 corrects it
+deal-service: crm/deal-service:0.1.0 -> crm/deal-service:0.2.1, one canary pod
+   5 s  |  stable   279 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 0 TND
+  10 s  |  stable   242 requests,   0.0% failed  |  canary    71 requests,   0.0% failed  |  exposed 0 TND
+  15 s  |  stable   232 requests,   0.0% failed  |  canary   114 requests,   0.0% failed  |  exposed 0 TND
+  20 s  |  stable   307 requests,   0.0% failed  |  canary   152 requests,   0.0% failed  |  exposed 0 TND
+  25 s  |  stable   374 requests,   0.0% failed  |  canary   189 requests,   0.0% failed  |  exposed 0 TND
+  30 s  |  stable   448 requests,   0.0% failed  |  canary   222 requests,   0.0% failed  |  exposed 0 TND
+  35 s  |  stable   539 requests,   0.0% failed  |  canary   257 requests,   0.0% failed  |  exposed 0 TND
+  40 s  |  stable   613 requests,   0.0% failed  |  canary   292 requests,   0.0% failed  |  exposed 0 TND
+  46 s  |  stable   690 requests,   0.0% failed  |  canary   331 requests,   0.0% failed  |  exposed 0 TND
+
+PROMOTED: no significant difference over 331 requests: 0.0% fail, against 0.0%
+Deals exposed at worst: 0 TND of 152,800. Estimate without a canary: 0 TND.
+Recorded in docs/evidence/releases/deal-service-0.2.1.json
+PASS promoted
+Back to crm/deal-service:0.1.0

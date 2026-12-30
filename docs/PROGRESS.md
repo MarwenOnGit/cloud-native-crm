@@ -61,10 +61,35 @@ Built: `monitoring/` (Prometheus, Grafana with two dashboards, exporters, nine a
 Verified on 2026-12-30 (output in `docs/evidence/phase-5-*.txt` and `docs/evidence/releases/`):
 - `./scripts/check-monitoring.sh`: every target up, every panel has data under load, no alert while
   everything works, deal-service stopped is priced at 152,800 TND and alerted, alerts clear after repair.
-- `./scripts/demo-release.sh`: 0.2.0 cancelled after 10 seconds, 0.2.1 promoted after 45 seconds.
+- `./scripts/demo-release.sh`: 0.2.0 cancelled within 15 seconds, 0.2.1 promoted after 46 seconds.
+  The figures change a little from run to run; the decisions did not.
 
 Problems solved:
 - `DatabaseDown` fired all the time: `pg_up or vector(0)` kept both sides. The check now also requires silence.
 - Grafana ran out of memory at 512 MiB: limit raised to 1 GiB.
 - Memory panels counted deleted pods for 5 minutes: `track_timestamps_staleness`.
+- Right after a restart of Prometheus, deleted pods still counted as up, so a full outage was priced at
+  half its value. Availability now comes from Kubernetes; a rule test reproduces the case.
+
+## Phase 6: CI/CD - done
+Built: `.github/workflows/ci-cd.yml`, `scripts/check-config.sh`.
+
+Verified on 2026-12-30, output in `docs/evidence/phase-6-github-actions.txt`:
+- `./scripts/check-config.sh` passes locally.
+- [First run](https://github.com/MarwenOnGit/cloud-native-crm/actions/runs/52641312572) on GitHub: every
+  job passed in under 8 minutes. On a new cluster, 0.2.0 was cancelled after 15 seconds and 0.2.1 promoted.
+- The `publish` job is off, so it has never run. To use it, set the repository variable `PUBLISH_IMAGES=true`.
+
+## Phase 7: Report, slides, README - done
+Built: `report/rapport.tex` and its PDF (French), `presentation/presentation.pptx` (French, with speaker
+notes), `README.md`. The figures come from `docs/evidence/`.
+
+Verified on 2026-12-30: the report compiles and every page was looked at; every slide was rendered with
+LibreOffice and looked at. Not opened in PowerPoint itself.
+
+## Known limits
+- At the start of a sudden peak a few requests fail (5 of 9,000) until new pods are ready.
+- One node and one PostgreSQL: either one stopping stops everything.
+- No authentication: do not expose the application to a public network.
+- Alerts are shown in Grafana and Prometheus, not sent to anyone.
 
