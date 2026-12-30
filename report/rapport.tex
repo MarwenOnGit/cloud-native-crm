@@ -150,7 +150,12 @@ La passerelle attribue à chaque requête un identifiant, transmis à tous les s
 \caption{Fiche d'un client : ses contacts, ses affaires et son historique viennent de quatre services}\end{figure}
 
 \subsection{Du site vitrine au CRM}
-Une page publique de démonstration (\code{/site.html}) est servie par la même image que l'interface. Elle mesure la visite dans le navigateur seulement : la campagne d'origine (\code{utm_campaign}) et le temps passé sur chaque partie. Le formulaire de contact transmet ces mesures au CRM, qui reçoit un client et une activité par l'API existante. Aucun service n'a été modifié. Le script \code{scripts/bots.py} simule des visiteurs dans un vrai navigateur, puis vérifie que le CRM a reçu chaque demande. Leur comportement est aléatoire : il teste la liaison et ne dit rien de l'efficacité d'une campagne.
+Une page publique de démonstration (\code{/site.html}) est servie par la même image que l'interface. Elle mesure la visite dans le navigateur seulement : la campagne d'origine (\code{utm_campaign}), le temps passé sur chaque partie et la position des clics. Le formulaire de contact transmet ces mesures au CRM, qui reçoit un client et une activité par l'API existante. Aucun service n'a été modifié. Le script \code{scripts/bots.py} simule des visiteurs dans un vrai navigateur, puis vérifie que le CRM a reçu chaque demande. Leur comportement est aléatoire : il teste la liaison et ne dit rien de l'efficacité d'une campagne.
+
+La même page, ouverte avec \code{?heatmap}, affiche tous ces clics sur le site lui-même. Chaque clic est enregistré par rapport à l'élément visé, et non à l'écran : il reste donc bien placé sur un téléphone comme sur un ordinateur. La visite en cours dans un autre onglet du même navigateur apparaît immédiatement, sans serveur, grâce à l'événement \code{storage} ; les autres arrivent par le CRM.
+\begin{figure}[H]\centering
+\includegraphics[width=.62\textwidth]{../docs/evidence/screenshots/site-heatmap.png}
+\caption{Carte de chaleur du site vitrine, avec des visites simulées}\end{figure}
 
 \section{Conteneurisation avec Docker}
 \subsection{Images}

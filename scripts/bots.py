@@ -33,8 +33,14 @@ def main(url: str = "http://127.0.0.1:8080", visitors: str = "10") -> None:
             context = browser.new_context()  # a new visitor: empty storage
             page = context.new_page()
             page.goto(f"{url}/site.html?utm_campaign={campaign}")
+            if pick.random() < 0.5:
+                page.get_by_role("link", name="Demander une démonstration").click()
             for section in pick.sample(SECTIONS, 2):
                 page.evaluate("id => document.getElementById(id).scrollIntoView()", section)
+                text = page.locator(f"#{section} {pick.choice(['h2', 'p'])}")
+                for _ in range(pick.randrange(3)):
+                    spot = {"x": pick.randrange(10, 250), "y": pick.randrange(5, 20)}
+                    text.click(position=spot)
                 page.wait_for_timeout(pick.randrange(1000, 4000))
             if pick.random() < 0.5:
                 page.get_by_label("Entreprise").fill(f"Simulated visitor {number}")

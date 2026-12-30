@@ -87,16 +87,21 @@ notes), `README.md`. The figures come from `docs/evidence/`.
 Verified on 2026-12-30: the report compiles and every page was looked at; every slide was rendered with
 LibreOffice and looked at. Not opened in PowerPoint itself.
 
-## Showcase website - done, not pushed
+## Showcase website - done
 Built: `frontend/site.html`, `frontend/src/site.ts` (visit measured in the browser, sent with the contact
-form through the existing API), `scripts/bots.py` (simulated visitors). No backend change.
+form through the existing API), `frontend/src/heatmap.ts` (clicks drawn on the site), `scripts/bots.py`
+(simulated visitors). No backend change.
 
 Verified on 2026-12-30: frontend lint, build and 6 tests; `./scripts/check-compose.sh`; `bots.py` against
 a separate Compose project, where the CRM received every form sent. Not run on Kubernetes.
 
-Known limits: visits without a form are not reported; each form creates a new customer.
+The heatmap was checked in Chrome: a click in one tab appears in the other within 0.3 s, is not counted
+twice once the form is sent, and lands on the same element at 1200 and 420 pixels.
 
-## Review of the two distinctive features - done, not pushed
+Known limits: visits without a form are not reported; each form creates a new customer; the heatmap reads
+the 200 latest notes, and earlier clicks may move if the HTML of the site changes.
+
+## Review of the two distinctive features - done
 Found by trying to break them; each was reproduced by a failing test before the fix:
 - A cancelled release that contained a migration stopped the current version from restarting. It now
   accepts a newer database (`crm_common/migrations.py`). Replayed with the real images.

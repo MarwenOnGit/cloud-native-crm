@@ -34,8 +34,9 @@ docker compose run --rm seed            # optional demo data
 ```
 
 The same frontend serves a showcase website at `/site.html`. It measures the visit in the browser:
-the campaign (`?utm_campaign=facebook`) and the seconds spent on each section. The contact form sends
-them to the CRM as a new customer and an activity. Simulated visitors, which add test leads:
+the campaign (`?utm_campaign=facebook`), the seconds spent on each section and the clicks. The contact
+form sends them to the CRM as a new customer and an activity. `/site.html?heatmap` draws the clicks on
+the website: at once for a visit in another tab of the same browser, from the CRM for the others. Simulated visitors, which add test leads:
 
 ```bash
 uv run --all-packages --with playwright==1.66.1 python scripts/bots.py http://127.0.0.1:8080 10

@@ -18,6 +18,7 @@ export function App() {
           <NavLink to="/contacts">Contacts</NavLink>
           <NavLink to="/deals">Deals</NavLink>
           <NavLink to="/activities">Activities</NavLink>
+          <a href="/site.html?heatmap">Website heatmap</a>
         </nav>
       </aside>
       <main>

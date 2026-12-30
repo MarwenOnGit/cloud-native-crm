@@ -1,21 +1,41 @@
 // Showcase website: measures the visit in the browser, sends it to the CRM only with the contact form.
 import { request, type Entity } from './api'
+import { elements, showHeatmap, type Click } from './heatmap'
 
+const MAX_CLICKS = 100 // the notes of an activity are limited to 5,000 characters
+
+const params = new URLSearchParams(location.search)
+const heatmap = params.has('heatmap') // looking at the results is not a visit
 const saved = JSON.parse(localStorage.getItem('visit') ?? '{}')
 const visit = {
   // The latest campaign link wins. It comes from the URL, so its length is limited.
-  campaign: (new URLSearchParams(location.search).get('utm_campaign') || saved.campaign || 'direct').slice(0, 60),
+  campaign: (params.get('utm_campaign') || saved.campaign || 'direct').slice(0, 60),
   seconds: (saved.seconds ?? {}) as Record<string, number>,
+  clicks: (saved.clicks ?? []) as Click[],
 }
 const save = () => localStorage.setItem('visit', JSON.stringify(visit))
-save()
+if (heatmap) showHeatmap()
+else save()
 
 setInterval(() => {
   const section = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section')?.id
-  if (document.hidden || !section) return
+  if (heatmap || document.hidden || !section) return
   visit.seconds[section] = (visit.seconds[section] ?? 0) + 1
   save()
 }, 1000)
+
+document.addEventListener('click', (event) => {
+  const target = event.target as Element
+  const section = target.closest('section')?.id
+  if (heatmap || !section || visit.clicks.length >= MAX_CLICKS) return
+  const box = target.getBoundingClientRect()
+  const x = Math.round((100 * (event.clientX - box.left)) / box.width)
+  const y = Math.round((100 * (event.clientY - box.top)) / box.height)
+  // Outside its own target: made by the keyboard or by a label, not by the pointer
+  if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100)) return
+  visit.clicks.push([section, elements(section).indexOf(target), x, y])
+  save()
+})
 
 const form = document.querySelector('form')!
 const button = form.querySelector('button')!
@@ -29,6 +49,7 @@ form.addEventListener('submit', async (event) => {
   const notes = [
     `Campaign: ${visit.campaign}`,
     `Read: ${read.map(([section, seconds]) => `${section} ${seconds} s`).join(', ') || 'nothing measured'}`,
+    `Clicks: ${visit.clicks.map(([section, index, x, y]) => `${section}.${index} ${x} ${y}`).join(', ')}`,
     `Message: ${message || '–'}`,
   ].join(' | ')
   button.disabled = true
@@ -43,6 +64,7 @@ form.addEventListener('submit', async (event) => {
     })
     customer = undefined
     visit.seconds = {}
+    visit.clicks = []
     save()
     form.reset()
     status.textContent = 'Merci, votre demande est enregistrée.'
