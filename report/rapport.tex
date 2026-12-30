@@ -24,8 +24,8 @@ Un CRM (\emph{Customer Relationship Management}) rassemble ce qu'une équipe com
 Un outil de supervision classique annonce « 12 \% des requêtes échouent ». Un commercial ne sait pas quoi faire de ce chiffre, et l'équipe technique ne sait pas s'il faut se lever la nuit. Nous avons donc ajouté deux mécanismes.
 
 \begin{encadre}{Une panne a un prix, et une mauvaise version s'annule seule}
-\textbf{Le prix.} La plateforme traduit chaque panne en dinars : la valeur des affaires en cours sur lesquelles personne ne peut travailler. Avec les données de démonstration, l'arrêt du service des affaires expose 152\,800 dinars, et l'alerte se déclenche en 24 secondes.\par\smallskip
-\textbf{L'annulation.} Une nouvelle version reçoit d'abord une petite partie du trafic réel. Un script la compare à la version actuelle et la retire si elle est moins bonne. Une version volontairement défectueuse a été annulée en 15 secondes ; sa correction a ensuite été acceptée.
+\textbf{Le prix.} La plateforme traduit en dinars toute panne qui touche les affaires : la valeur des affaires en cours sur lesquelles personne ne peut travailler. Avec les données de démonstration, l'arrêt du service des affaires expose 152\,800 dinars, et l'alerte se déclenche en 21 secondes.\par\smallskip
+\textbf{L'annulation.} Une nouvelle version reçoit d'abord une partie du trafic réel, environ un tiers avec deux copies stables. Un script la compare à la version actuelle et la retire si elle est moins bonne. Une version volontairement défectueuse a été annulée en 15 secondes ; sa correction a ensuite été acceptée.
 \end{encadre}
 
 \subsection{Objectifs}
@@ -261,7 +261,7 @@ Un appel sur quatre échoue&152\,800 TND&25 \%&38\,200 TND\\
 Le service est arrêté&152\,800 TND (dernière valeur connue)&100 \%&152\,800 TND\\\bottomrule
 \end{tabularx}\caption{Le calcul sur trois situations}\end{table}
 
-Deux difficultés sont cachées dans cette formule. D'abord, un service arrêté ne publie plus la valeur de ses affaires : la règle reprend la dernière valeur connue. Ensuite, il ne compte plus ses propres échecs : c'est donc la passerelle, qui l'appelle, qui les compte. Et si Kubernetes n'a plus aucun pod disponible pour ce service, la part en échec vaut directement 100 \%.
+Trois difficultés sont cachées dans cette formule. D'abord, un service arrêté ne publie plus la valeur de ses affaires : la règle reprend la dernière valeur connue. Ensuite, il ne compte plus ses propres échecs : c'est donc la passerelle, qui l'appelle, qui les compte. Et si Kubernetes n'a plus aucun pod disponible pour ce service, la part en échec vaut directement 100 \%. Enfin, à faible trafic, un seul échec représenterait une grande part des appels et chiffrerait toutes les affaires : en dessous de cinq échecs par minute, rien n'est compté.
 
 \needspace{9\baselineskip}\begin{lstlisting}
 - record: crm:open_deals_tnd
@@ -286,7 +286,7 @@ Ce montant est une exposition, pas une perte : les affaires existent toujours, m
 \includegraphics[width=.68\textwidth,trim=0 480 0 0,clip]{../docs/evidence/screenshots/app-outage.png}
 \caption{La même panne vue par l'utilisateur : les autres sections restent disponibles}\end{figure}
 
-\code{scripts/check-monitoring.sh} arrête le service, attend l'alerte et contrôle le montant. L'alerte \code{DealsExposed} s'est déclenchée après 24 secondes, avec un montant de 152\,800 dinars. Une fois le service relancé, le montant est revenu à zéro et les alertes se sont fermées.
+\code{scripts/check-monitoring.sh} arrête le service, attend l'alerte et contrôle le montant. L'alerte \code{DealsExposed} s'est déclenchée après 21 secondes, avec un montant de 152\,800 dinars. Une fois le service relancé, le montant est revenu à zéro et les alertes se sont fermées.
 
 \subsection{Alertes}
 Neuf alertes couvrent l'activité, les services et la base de données. Les trois plus graves sont \code{DealsExposed}, \code{ServiceUnavailable} (plus aucun pod disponible) et \code{DatabaseDown}. Elles s'affichent dans Grafana et Prometheus ; aucun message n'est envoyé, car Alertmanager n'est pas installé. La démarche pour enquêter sur un service en panne est décrite dans \code{docs/MONITORING.md}.
@@ -306,8 +306,9 @@ Pendant une mise à jour normale, Kubernetes pose une seule question à un nouve
 \textbf{Décision}&\textbf{Quand}\\\midrule
 Annuler&Le nouveau pod ne démarre pas, ou redémarre\\
 Annuler&Son taux d'erreur dépasse celui de la version actuelle de plus de 3 écarts-types, avec au moins 5 erreurs\\
+Attendre&Même écart, mais avec moins de 5 erreurs : ni annulée, ni promue\\
 Annuler&Il est deux fois plus lent, et d'au moins 100 ms\\
-Annuler&Après 5 minutes, le trafic est encore trop faible pour juger\\
+Annuler&Après 5 minutes, le trafic est encore trop faible pour juger, ou le doute demeure\\
 Promouvoir&Au moins 45 secondes et 100 requêtes de chaque côté, et rien de ce qui précède\\\bottomrule
 \end{tabularx}\caption{Règles de décision}\end{table}
 
@@ -316,7 +317,8 @@ Une limite fixe, comme « plus de 1 \% d'erreurs », se trompe dans deux cas. Si
 \[ z=\frac{p_c-p_s}{\sqrt{p(1-p)\left(\frac1{n_c}+\frac1{n_s}\right)}} \]
 où $p_c$ et $p_s$ sont les taux d'erreur du canary et de la version stable, $p$ le taux commun, $n_c$ et $n_s$ les nombres de requêtes. Le seuil habituel est 2. Nous prenons 3, car la comparaison est répétée toutes les cinq secondes et chaque répétition est une occasion de fausse alerte.
 \needspace{9\baselineskip}\begin{lstlisting}[language=Python]
-if canary.errors >= MIN_ERRORS and z_score(stable, canary) > MAX_Z:
+worse = z_score(stable, canary) > MAX_Z
+if worse and canary.errors >= MIN_ERRORS:
     return "cancel", (
         f"{canary.error_rate:.1%} of its requests fail, "
         f"against {stable.error_rate:.1%} for the current version"
@@ -325,18 +327,18 @@ if canary.errors >= MIN_ERRORS and z_score(stable, canary) > MAX_Z:
 {\small\color{gris} Extrait de \code{scripts/release.py}, fonction \code{decide}.}
 
 \subsection{Démonstration}
-La version 0.2.0 trie les affaires par date de clôture, mais oublie qu'une affaire peut ne pas en avoir. Elle démarre normalement et répond « prête » : une mise à jour classique l'aurait donnée à tout le monde. La version 0.2.1 corrige l'oubli.
+La version 0.2.0 trie les affaires par date de clôture, mais oublie qu'une affaire peut ne pas en avoir. Elle démarre normalement et répond « prête » : une mise à jour classique l'aurait donnée à tout le monde. La version 0.2.1 confie le tri à la base de données et place en dernier les affaires sans date.
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\textwidth}{@{}Y r r@{}}\toprule
 &\textbf{0.2.0 (défectueuse)}&\textbf{0.2.1 (corrigée)}\\\midrule
 Décision&\textcolor{alerte}{\textbf{annulée}}&\textbf{promue}\\
 Durée d'observation&15 s&46 s\\
-Requêtes reçues par le canary&66&349\\
-Requêtes en échec, canary&24,1 \%&0 \%\\
+Requêtes reçues par le canary&97&341\\
+Requêtes en échec, canary&24,4 \%&0 \%\\
 Requêtes en échec, version stable&0 \%&0 \%\\
-Exposition maximale mesurée&6\,741 TND&0 TND\\
-Estimation sans canary&36\,889 TND&0 TND\\\bottomrule
+Exposition maximale pendant l'observation&4\,956 TND&0 TND\\
+Estimation sans canary&37\,275 TND&0 TND\\\bottomrule
 \end{tabularx}\caption{Les deux décisions enregistrées dans \texttt{docs/evidence/releases/}}\end{table}
 
 Ces chiffres sont ceux de l'exécution enregistrée ; ils varient d'une exécution à l'autre, pas les décisions. La dernière ligne est une estimation : elle applique le taux d'échec du canary à toutes les affaires en cours, comme si chaque pod avait été remplacé. L'écart entre les deux montants a deux causes. Le canary ne recevait qu'une partie du trafic, et il a été retiré vite : l'exposition est calculée sur la dernière minute, donc une panne de quelques secondes pèse moins qu'une panne qui dure.
@@ -368,11 +370,11 @@ Chaque tâche appelle un script du dépôt. Les mêmes commandes s'exécutent do
 \begin{tabularx}{\textwidth}{@{}P{44mm}r Y@{}}\toprule
 \textbf{Niveau}&\textbf{Tests}&\textbf{Ce qui est vérifié}\\\midrule
 Code commun et passerelle&19&Journaux, mesures, délais, pannes d'un service\\
-Quatre services&32&Chaque opération, sur un vrai PostgreSQL\\
+Quatre services&35&Chaque opération, sur un vrai PostgreSQL\\
 À travers la passerelle&6&Les services réels ensemble, dont l'arrêt de l'un d'eux\\
-Décision de publication&13&Annuler, attendre ou promouvoir, selon les mesures\\
+Décision de publication&15&Annuler, attendre ou promouvoir, selon les mesures\\
 Interface et site vitrine&6&Affichage, formulaires, erreurs\\
-Règles Prometheus&4&Montant exposé, alertes\\\bottomrule
+Règles Prometheus&5&Montant exposé, alertes\\\bottomrule
 \end{tabularx}\caption{Tests automatisés}\end{table}
 Trois scripts vérifient ensuite les environnements complets, sur Docker, sur Kubernetes et pour la supervision (\code{scripts/check-*.sh}).
 
@@ -385,8 +387,13 @@ Quelques requêtes échouaient après exactement 5 s, quand des pods apparaissai
 Des échecs restaient au début d'une forte charge&Processeur limité à 0,5 cœur : jusqu'à 34 \% des périodes bridées&Limite portée à 1 cœur ; ensuite moins de 3 \% pour ces deux services\\
 Le script de vérification annonçait un succès sans rien vérifier&Commande sans entrée, sortie vide&Le script contrôle maintenant le nombre de réponses\\
 L'alerte \code{DatabaseDown} sonnait alors que la base répondait&Dans \code{pg_up or vector(0)}, les deux côtés n'ont pas les mêmes étiquettes : Prometheus garde les deux, dont le zéro&\code{max(pg_up)} retire les étiquettes ; la vérification exige maintenant qu'aucune alerte ne sonne quand tout fonctionne\\
-Une panne faisait disparaître la valeur des affaires&Le service arrêté ne publie plus rien&Dernière valeur connue\\\bottomrule
+Une panne faisait disparaître la valeur des affaires&Le service arrêté ne publie plus rien&Dernière valeur connue\\
+Après l'annulation d'une version qui contenait une migration, l'ancienne version ne redémarrait plus&Le canary avait déjà migré la base partagée, et Alembic refuse une révision qu'il ne connaît pas&Au démarrage, une base plus récente est acceptée\\
+Une version avec 4 échecs sur 100 requêtes était promue&Moins de 5 erreurs : pas d'annulation, mais rien n'empêchait la promotion&La promotion exige aussi un écart inférieur à 3 écarts-types\\
+Un seul échec, à faible trafic, chiffrait toutes les affaires&La part en échec d'un seul appel vaut 100 \%&Au moins cinq échecs par minute\\\bottomrule
 \end{tabularx}\caption{Principaux problèmes et corrections}\end{table}
+
+Les trois derniers défauts touchaient les deux mécanismes distinctifs. Les démonstrations ne les montraient pas : ils ont été trouvés en relisant le code avec l'intention de le mettre en échec. Chacun a maintenant un test.
 
 Le deuxième problème a demandé le plus de travail. À charge constante, il n'apparaissait jamais. Nous avons donc enregistré le type exact de chaque délai dépassé : tous concernaient l'ouverture de la connexion.
 
@@ -394,8 +401,8 @@ Le deuxième problème a demandé le plus de travail. À charge constante, il n'
 \begin{itemize}
 \item L'application complète démarre avec une commande, sur Docker comme sur Kubernetes.
 \item Une mise à jour, un retour arrière et la perte d'un pod n'ont provoqué aucun échec visible lors de la vérification finale.
-\item Une panne est chiffrée et signalée en 24 secondes.
-\item Une version défectueuse, que Kubernetes seul aurait acceptée, est retirée en 15 secondes d'observation. Au pire moment, 6\,741 dinars étaient exposés, contre 36\,889 estimés sans canary.
+\item Une panne est chiffrée et signalée en 21 secondes.
+\item Une version défectueuse, que Kubernetes seul aurait acceptée, est retirée en 15 secondes d'observation. Pendant cette observation, jusqu'à 4\,956 dinars étaient exposés, contre 37\,275 estimés sans canary.
 \end{itemize}
 
 \section{Limites et améliorations}
@@ -405,7 +412,9 @@ Le deuxième problème a demandé le plus de travail. À charge constante, il n'
 Pas d'authentification ni de rôles&Un fournisseur d'identité (OpenID Connect) contrôlé par la passerelle\\
 Un seul PostgreSQL, un seul nœud : une panne arrête tout&Réplication de la base, cluster à plusieurs nœuds\\
 Au début d'un pic soudain, quelques requêtes échouent (5 sur 9\,000), le temps que de nouvelles copies démarrent&Prévoir plus de copies avant un pic connu\\
-Le canary partage la base : une migration doit rester compatible avec l'ancienne version&Migrations en deux temps\\
+Le canary partage la base : une migration doit rester compatible avec l'ancienne version, et reste en place si la version est annulée&Migrations en deux temps\\
+Un défaut rare, qui touche moins de 1 \% des requêtes environ, peut passer inaperçu en 45 secondes&Une observation plus longue, avec une part de trafic croissante\\
+Seules les affaires ont un prix : l'arrêt d'un autre service déclenche une alerte, sans montant&Estimer la valeur du travail bloqué dans les autres modules\\
 Le script de publication tourne sur le poste de l'opérateur&Un contrôleur dans le cluster, comme Argo Rollouts\\
 Les alertes ne sont pas envoyées&Alertmanager, vers un courriel ou une messagerie\\
 Les affaires d'un client archivé restent comptées&Les exclure du total\\

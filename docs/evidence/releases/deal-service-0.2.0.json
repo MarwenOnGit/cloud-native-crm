@@ -2,21 +2,21 @@
   "service": "deal-service",
   "from": "crm/deal-service:0.1.0",
   "to": "crm/deal-service:0.2.0",
-  "at": "2026-12-30T00:04:17+00:00",
+  "at": "2026-12-30T13:20:34+00:00",
   "open_deals_tnd": 152800,
   "decision": "cancelled",
-  "reason": "24.1% of its requests fail, against 0.0% for the current version",
+  "reason": "24.4% of its requests fail, against 0.0% for the current version",
   "seconds": 15,
   "stable": {
-    "requests": 210.0,
+    "requests": 208.5,
     "errors": 0,
-    "p95": 0.0096
+    "p95": 0.0097
   },
   "canary": {
-    "requests": 66.3172,
-    "errors": 16.0104,
-    "p95": 0.0095
+    "requests": 96.7026,
+    "errors": 23.59,
+    "p95": 0.0098
   },
-  "peak_exposed_tnd": 6741,
-  "estimated_exposed_without_canary_tnd": 36889
+  "peak_exposed_tnd": 4956,
+  "estimated_exposed_without_canary_tnd": 37275
 }

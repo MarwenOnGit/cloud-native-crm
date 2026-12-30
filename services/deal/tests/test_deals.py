@@ -1,10 +1,14 @@
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
 import pytest
+from alembic import command
+from alembic.config import Config
+from alembic.util import CommandError
 from crm_common.testing import clean_tables, customer_service, database  # noqa: F401
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 
 
 @pytest.fixture
@@ -81,3 +85,26 @@ def test_metrics_without_database_show_no_false_zero(api, monkeypatch):
     assert response.status_code == 200
     assert "http_requests_total" in response.text
     assert "crm_deals" not in response.text
+
+
+@pytest.mark.parametrize("query", ["q=%00", "offset=99999999999999999999"])
+def test_values_the_database_cannot_hold_are_the_callers_mistake(api, query):
+    assert api.get(f"/deals?{query}").status_code == 422
+
+
+def test_an_older_version_starts_on_a_newer_database(database):  # noqa: F811
+    """A cancelled release leaves its migration behind; the current version must still restart."""
+    config = Config(Path(__file__).parent.parent / "alembic.ini")
+
+    def stamp(revision):
+        with database.begin() as connection:
+            query = text("UPDATE alembic_version SET version_num = :r RETURNING version_num")
+            assert connection.scalar(query, {"r": revision}) == revision
+
+    stamp("from_a_newer_version")
+    try:
+        command.upgrade(config, "head")
+        with pytest.raises(CommandError):  # only the start-up command is tolerant
+            command.check(config)
+    finally:
+        stamp("0001")

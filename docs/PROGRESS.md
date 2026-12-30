@@ -96,6 +96,22 @@ a separate Compose project, where the CRM received every form sent. Not run on K
 
 Known limits: visits without a form are not reported; each form creates a new customer.
 
+## Review of the two distinctive features - done, not pushed
+Found by trying to break them; each was reproduced by a failing test before the fix:
+- A cancelled release that contained a migration stopped the current version from restarting. It now
+  accepts a newer database (`crm_common/migrations.py`). Replayed with the real images.
+- A version with 4 failures in 100 requests was promoted. Promotion now also requires no significant
+  difference (`scripts/release.py`).
+- With little traffic, one failed call priced every deal. At least 5 per minute are now needed
+  (`monitoring/prometheus/rules.yaml`).
+- A null character or a huge number in a request answered 500, or dropped the connection. Now 422.
+- 0.2.1 of the demonstration sorted each page, not the whole list. The database sorts now.
+
+Verified on 2026-12-30: 75 backend and 6 frontend tests, 5 alert rule tests; on the cluster,
+`check-k8s.sh`, `check-monitoring.sh` (alert after 21 s) and `demo-release.sh` (0.2.0 cancelled after
+15 s, 0.2.1 promoted after 46 s). Phase 5 evidence, report and slides show this run. Phase 4 evidence is
+the earlier run, with its 5 failed requests; the new one had none.
+
 ## Known limits
 - At the start of a sudden peak a few requests fail (5 of 9,000) until new pods are ready.
 - One node and one PostgreSQL: either one stopping stops everything.

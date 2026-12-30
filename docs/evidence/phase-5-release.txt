@@ -1,27 +1,27 @@
 == 0.2.0 sorts deals by closing date, and forgets that a deal may have none
 deal-service: crm/deal-service:0.1.0 -> crm/deal-service:0.2.0, one canary pod
-   5 s  |  stable   342 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 1,551 TND
-  10 s  |  stable   273 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 6,028 TND
-  15 s  |  stable   210 requests,   0.0% failed  |  canary    66 requests,  24.1% failed  |  exposed 6,741 TND
+   5 s  |  stable   328 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 0 TND
+  10 s  |  stable   282 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 2,414 TND
+  15 s  |  stable   208 requests,   0.0% failed  |  canary    97 requests,  24.4% failed  |  exposed 4,956 TND
 
-CANCELLED: 24.1% of its requests fail, against 0.0% for the current version
-Deals exposed at worst: 6,741 TND of 152,800. Estimate without a canary: 36,889 TND.
+CANCELLED: 24.4% of its requests fail, against 0.0% for the current version
+Deals exposed at worst: 4,956 TND of 152,800. Estimate without a canary: 37,275 TND.
 Recorded in docs/evidence/releases/deal-service-0.2.0.json
 PASS cancelled, every user is back on crm/deal-service:0.1.0
 
 == 0.2.1 corrects it
 deal-service: crm/deal-service:0.1.0 -> crm/deal-service:0.2.1, one canary pod
-   5 s  |  stable   338 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 0 TND
-  10 s  |  stable   274 requests,   0.0% failed  |  canary    67 requests,   0.0% failed  |  exposed 0 TND
-  15 s  |  stable   210 requests,   0.0% failed  |  canary   117 requests,   0.0% failed  |  exposed 0 TND
-  20 s  |  stable   289 requests,   0.0% failed  |  canary   145 requests,   0.0% failed  |  exposed 0 TND
-  25 s  |  stable   368 requests,   0.0% failed  |  canary   192 requests,   0.0% failed  |  exposed 0 TND
-  30 s  |  stable   443 requests,   0.0% failed  |  canary   226 requests,   0.0% failed  |  exposed 0 TND
-  35 s  |  stable   524 requests,   0.0% failed  |  canary   258 requests,   0.0% failed  |  exposed 0 TND
-  40 s  |  stable   594 requests,   0.0% failed  |  canary   304 requests,   0.0% failed  |  exposed 0 TND
-  46 s  |  stable   665 requests,   0.0% failed  |  canary   349 requests,   0.0% failed  |  exposed 0 TND
+   5 s  |  stable   320 requests,   0.0% failed  |  canary     0 requests,   0.0% failed  |  exposed 0 TND
+  10 s  |  stable   252 requests,   0.0% failed  |  canary    73 requests,   0.0% failed  |  exposed 0 TND
+  15 s  |  stable   222 requests,   0.0% failed  |  canary   117 requests,   0.0% failed  |  exposed 0 TND
+  20 s  |  stable   285 requests,   0.0% failed  |  canary   155 requests,   0.0% failed  |  exposed 0 TND
+  25 s  |  stable   361 requests,   0.0% failed  |  canary   199 requests,   0.0% failed  |  exposed 0 TND
+  30 s  |  stable   433 requests,   0.0% failed  |  canary   244 requests,   0.0% failed  |  exposed 0 TND
+  36 s  |  stable   511 requests,   0.0% failed  |  canary   272 requests,   0.0% failed  |  exposed 0 TND
+  41 s  |  stable   584 requests,   0.0% failed  |  canary   302 requests,   0.0% failed  |  exposed 0 TND
+  46 s  |  stable   652 requests,   0.0% failed  |  canary   341 requests,   0.0% failed  |  exposed 0 TND
 
-PROMOTED: no significant difference over 349 requests: 0.0% fail, against 0.0%
+PROMOTED: no significant difference over 341 requests: 0.0% fail, against 0.0%
 Deals exposed at worst: 0 TND of 152,800. Estimate without a canary: 0 TND.
 Recorded in docs/evidence/releases/deal-service-0.2.1.json
 PASS promoted

@@ -1,26 +1,7 @@
 
 == Prometheus targets
-curl: (56) Recv failure: Connection reset by peer
-Traceback (most recent call last):
-  File "<string>", line 3, in <module>
-    targets = json.load(sys.stdin)["data"]["activeTargets"]
-              ~~~~~~~~~^^^^^^^^^^^
-  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
-    return loads(fp.read(),
-        cls=cls, object_hook=object_hook,
-        parse_float=parse_float, parse_int=parse_int,
-        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
-  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
-    return _default_decoder.decode(s)
-           ~~~~~~~~~~~~~~~~~~~~~~~^^^
-  File "/usr/lib/python3.14/json/decoder.py", line 345, in decode
-    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
-               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.14/json/decoder.py", line 363, in raw_decode
-    raise JSONDecodeError("Expecting value", s, err.value) from None
-json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
   containers: 1
-  crm: 10
+  crm: 13
   kubernetes-objects: 1
   postgres: 1
   prometheus: 1
@@ -34,7 +15,7 @@ PASS unit tests of the rules
 
 == Dashboards
   ok    CRM infrastructure and database / CPU by application (cores): 7
-  ok    CRM infrastructure and database / Memory by application: 8
+  ok    CRM infrastructure and database / Memory by application: 7
   ok    CRM infrastructure and database / Time spent waiting for CPU: 7
   ok    CRM infrastructure and database / Autoscaler replicas: 2
   ok    CRM infrastructure and database / Container restarts: 7
@@ -54,14 +35,14 @@ PASS unit tests of the rules
   ok    CRM services / Response time (95% of requests are faster): 5
   ok    CRM services / Error rate: 5
   ok    CRM services / deal-service error rate: stable and canary: 1
-  ok    CRM services / Running versions of deal-service (pods): 2
+  ok    CRM services / Running versions of deal-service (pods): 1
 PASS every panel has data under load, both dashboards are in Grafana
 PASS no alert while everything works
 
 == Outage: deal-service is stopped
   before: 152800 TND of open deals, 0 exposed
 deployment.apps/deal-service scaled
-  alert after 24 s
+  alert after 21 s
   DealsExposed - 152800 TND of open deals cannot be worked on
   ServiceUnavailable - No pod of deal-service is available
 PASS the outage is priced from the last known value: 152800 TND
@@ -70,5 +51,5 @@ PASS the outage is priced from the last known value: 152800 TND
 deployment.apps/deal-service scaled
 deployment "deal-service" successfully rolled out
 PASS nothing exposed any more, alerts resolved
-{"requests": 1500, "failed": 302, "p95_ms": 3512.5, "answers": {"200": 1198, "504": 302}}
+{"requests": 1500, "failed": 256, "p95_ms": 3515.1, "answers": {"200": 1244, "504": 256}}
 exit 0

@@ -5,8 +5,8 @@ Prometheus, Grafana and GitHub Actions. Academic project.
 
 Two things make it different:
 
-- **An outage has a price.** Monitoring says how many dinars of open deals cannot be worked on, not
-  only how many requests fail.
+- **An outage has a price.** When deals are affected, monitoring says how many dinars of open deals
+  cannot be worked on, not only how many requests fail.
 - **A bad release cancels itself.** A new version first gets part of the real traffic. If it does
   worse than the current one, it is removed, and the decision is recorded.
 

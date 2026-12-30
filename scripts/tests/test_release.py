@@ -19,6 +19,8 @@ HEALTHY = Sample(1000, 0, 0.02)
         (Sample(0, 0), 301, "cancel"),
         (Sample(40, 10, 0.02), 10, "cancel"),  # clearly worse: no need to wait
         (Sample(4, 4, 0.02), 10, "wait"),  # four failures are not a proof
+        (Sample(100, 4, 0.02), 60, "wait"),  # nor do they allow promoting: z is above 3
+        (Sample(100, 4, 0.02), 301, "cancel"),  # still in doubt at the end
         (Sample(200, 0, 0.2), 60, "cancel"),  # ten times slower
         (Sample(200, 0, 0.05), 60, "promote"),  # 30 ms more is not worth a cancellation
     ],

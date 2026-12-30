@@ -46,6 +46,21 @@ tests:
               summary: 25000 TND of open deals cannot be worked on
               action: Find the failing service in the "CRM services" dashboard, then read its logs.
 
+  - name: One failed call in a quiet minute is not an outage
+    interval: 5s
+    input_series:
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="gateway"}', values: '2x60' }
+      - { series: 'kube_deployment_status_replicas_available{namespace="crm", deployment="deal-service"}', values: '2x60' }
+      - { series: 'crm_deals_value_tnd{stage="lead"}', values: '100000x60' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="ok"}', values: '5x60' }
+      - { series: 'crm_upstream_requests_total{resource="deals", outcome="error"}', values: '0x24 1x35' }
+    promql_expr_test:
+      - expr: crm:exposed_tnd
+        eval_time: 150s
+        exp_samples: [{ labels: 'crm:exposed_tnd', value: 0 }]
+    alert_rule_test:
+      - { eval_time: 150s, alertname: DealsExposed, exp_alerts: [] }
+
   - name: deal-service disappears, even without traffic the last known value is fully exposed
     interval: 5s
     input_series:

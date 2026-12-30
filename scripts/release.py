@@ -26,7 +26,7 @@ READY_SECONDS = 90  # to start the canary
 MIN_SECONDS = 45  # shortest observation before promoting
 MAX_SECONDS = 300  # then give up: not enough traffic to judge
 MIN_REQUESTS = 100  # on each side, before promoting
-MIN_ERRORS = 5  # a single failure proves nothing
+MIN_ERRORS = 5  # to cancel at once: a single failure proves nothing
 # Standard deviations between the two error rates. 3 and not the usual 2, because the comparison is
 # repeated every few seconds and each look is another chance of a false alarm.
 MAX_Z = 3
@@ -60,7 +60,8 @@ def decide(stable: Sample, canary: Sample, seconds: float, restarts: int = 0) ->
     """Returns ("promote" | "cancel" | "wait", reason)."""
     if restarts:
         return "cancel", "the canary pod crashed"
-    if canary.errors >= MIN_ERRORS and z_score(stable, canary) > MAX_Z:
+    worse = z_score(stable, canary) > MAX_Z
+    if worse and canary.errors >= MIN_ERRORS:
         return "cancel", (
             f"{canary.error_rate:.1%} of its requests fail, "
             f"against {stable.error_rate:.1%} for the current version"
@@ -72,11 +73,13 @@ def decide(stable: Sample, canary: Sample, seconds: float, restarts: int = 0) ->
                 f"it is too slow: 95% of requests within {canary.p95 * 1000:.0f} ms, "
                 f"against {stable.p95 * 1000:.0f} ms for the current version"
             )
-    if enough:
+    if enough and not worse:
         return "promote", (
             f"no significant difference over {canary.requests:.0f} requests: "
             f"{canary.error_rate:.1%} fail, against {stable.error_rate:.1%}"
         )
+    if seconds >= MAX_SECONDS and worse:
+        return "cancel", f"still in doubt: {canary.errors:.0f} of its requests failed"
     if seconds >= MAX_SECONDS:
         return "cancel", f"not enough traffic to judge ({canary.requests:.0f} requests)"
     return "wait", ""

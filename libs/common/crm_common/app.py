@@ -10,8 +10,10 @@ import uuid
 from collections.abc import Callable
 from contextvars import ContextVar
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
+from sqlalchemy.exc import DataError
 
 request_id: ContextVar[str] = ContextVar("request_id", default="-")
 VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
@@ -113,6 +115,11 @@ def create_app(service: str, ready: Callable[[], None] = lambda: None, **kwargs)
     BUILD.labels(service, version).set(1)
     app = FastAPI(title=service, version=version, **kwargs)
     app.add_middleware(ObservabilityMiddleware, service=service)
+
+    @app.exception_handler(DataError)
+    def invalid_value(request: Request, error: DataError):
+        # A null character or a huge number: the caller's mistake, not a failure of the service
+        return JSONResponse({"detail": "A value cannot be stored or searched"}, 422)
 
     @app.get("/health/live", tags=["operations"])
     def live():

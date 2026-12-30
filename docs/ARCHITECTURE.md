@@ -147,7 +147,7 @@ It is an exposure, not a loss: the deals are not gone, sales staff cannot work o
 **2. A bad release cancels itself.** A new version first runs as one canary pod next to the stable
 ones. A release script compares the two in Prometheus (error rate, latency), then promotes the
 canary or removes it, and writes down why, including the dinars exposed meanwhile. With too little
-traffic to judge, it does not promote.
+traffic to judge, or a doubt that remains, it does not promote.
 
 **Proof:** `scripts/check-monitoring.sh` stops deal-service and checks the price, the alert and the
 repair. `scripts/demo-release.sh` releases a deliberately faulty version, then its correction. Their
@@ -224,6 +224,7 @@ report/  presentation/         French report (LaTeX) and slides (PowerPoint)
 |---|---|
 | Data drifting between services | Archive instead of delete; check the customer through its API |
 | Two replicas migrating at once | PostgreSQL advisory lock around migrations |
+| A cancelled release leaves its migration behind | The previous version accepts a newer database when it starts |
 | HPA has no metrics on kind | Install metrics-server; set CPU requests |
 | Commands hitting another local cluster | Dedicated `crm` cluster; explicit `--context kind-crm` |
 | Evidence not matching the code | Captured from the running system, stored in `docs/evidence/` |

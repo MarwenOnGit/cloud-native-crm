@@ -36,7 +36,8 @@ dinars exposed = last known value of open deals x share of the work on deals tha
 | deal-service is gone | 152,800 TND, last known | 100% | 152,800 TND |
 
 The failing share is 100% when Kubernetes reports no available pod for the gateway or deal-service.
-Otherwise it is the share of failed calls seen by the gateway over the last minute. A failure of a
+Otherwise it is the share of failed calls seen by the gateway over the last minute, once at least 5 have failed: with little
+traffic, a single failure would otherwise price every deal. A failure of a
 few seconds therefore counts for less than one that lasts, and the figure needs up to a minute to
 return to zero after a repair.
 
@@ -99,7 +100,8 @@ uv run --all-packages python scripts/release.py deal-service 0.2.0
 | Cancel | The canary never becomes ready, or crashes |
 | Cancel | Its error rate is higher than the stable one by more than 3 standard deviations (two-proportion z-test), with at least 5 errors |
 | Cancel | It is twice as slow, and at least 100 ms slower (95th percentile) |
-| Cancel | After 5 minutes there is still too little traffic to judge |
+| Wait | Same difference with fewer than 5 errors: neither cancelled nor promoted |
+| Cancel | After 5 minutes there is still too little traffic to judge, or still a doubt |
 | Promote | At least 45 seconds and 100 requests on each side, and none of the above |
 
 Why a statistical test and not "more than 1% of errors"? With a fixed limit, a problem that both
@@ -111,5 +113,7 @@ faulty version of the demonstration answers yes, and fails only for deals withou
 rolling update would have given it to everyone.
 
 **Limits.** The canary uses the same database, so a migration must stay compatible with the previous
-version. The script runs on the operator's machine, not in the cluster. With one canary pod, the share
-of traffic it receives depends on the number of stable pods.
+version. It stays in place when the release is cancelled: the current version accepts a newer database
+and restarts normally, and the corrected release must keep the same migration file. A rare fault, below
+about 1% of requests, can go unnoticed in 45 seconds. The script runs on the operator's machine, not in the cluster. With one canary pod, the share
+of traffic it receives depends on the number of stable pods: about a third with two.

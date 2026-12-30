@@ -11,6 +11,8 @@ groups:
       # Share of the work on deals that fails: 1 when the gateway or deal-service has no available pod,
       # otherwise the share of failed calls seen by the gateway. Availability comes from Kubernetes,
       # because "up" keeps deleted pods for 5 minutes when Prometheus itself restarts.
+      # Fewer than 5 failed calls in a minute do not count: with little traffic, a single one would
+      # price every deal.
       - record: crm:deal_failure_ratio
         expr: |
           max(kube_deployment_status_replicas_available{namespace="crm",
@@ -18,6 +20,7 @@ groups:
           or
           (sum(rate(crm_upstream_requests_total{resource="deals", outcome="error"}[1m]))
              / sum(rate(crm_upstream_requests_total{resource="deals"}[1m]))) > 0
+            and sum(increase(crm_upstream_requests_total{resource="deals", outcome="error"}[1m])) >= 5
           or vector(0)
 
       - record: crm:exposed_tnd
