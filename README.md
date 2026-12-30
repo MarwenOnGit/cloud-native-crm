@@ -38,7 +38,7 @@ docker compose run --rm seed            # optional demo data
 | Page | Address |
 |---|---|
 | Shop | `/site.html?utm_campaign=facebook` (any campaign name) |
-| Heatmap, live for a visit in another tab of the same browser | `/site.html?heatmap` |
+| Heatmap, live for a visit in another tab of the same browser | `/activities`, or alone at `/site.html?heatmap` |
 | Suggestions | `/marketing` |
 
 Simulated visitors, about 2 seconds each. Their tastes are random: they add test data, not evidence.

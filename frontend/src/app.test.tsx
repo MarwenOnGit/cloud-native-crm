@@ -101,3 +101,9 @@ test('a failed list offers a retry', async () => {
   await user.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('link', { name: 'Acme' })).toBeInTheDocument()
 })
+
+test('the activities page shows the heatmap of the shop', async () => {
+  open('/activities', () => [200, { items: [], total: 0 }])
+  expect(screen.getByTitle('Heatmap of the shop')).toHaveAttribute('src', '/site.html?heatmap')
+  expect(await screen.findByText('No activities yet.')).toBeInTheDocument()
+})

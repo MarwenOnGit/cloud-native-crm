@@ -31,7 +31,26 @@ export function App() {
           <Route path="contacts" element={<ResourceList key="contacts" config={contacts} />} />
           <Route path="deals" element={<Pipeline />} />
           <Route path="deals/list" element={<ResourceList key="deals" config={deals} />} />
-          <Route path="activities" element={<ResourceList key="activities" config={activities} />} />
+          <Route
+            path="activities"
+            element={
+              <>
+                <section className="panel">
+                  <h2>Clicks on the shop, live</h2>
+                  <iframe
+                    className="shop-heatmap"
+                    title="Heatmap of the shop"
+                    src="/site.html?heatmap"
+                    // Start at the products. An anchor in the address would scroll the CRM too.
+                    onLoad={({ currentTarget: { contentWindow: shop } }) =>
+                      shop?.scrollTo(0, shop.document.getElementById('electronique')?.offsetTop ?? 0)
+                    }
+                  />
+                </section>
+                <ResourceList key="activities" config={activities} />
+              </>
+            }
+          />
           <Route path="*" element={<p className="empty">This page does not exist.</p>} />
         </Routes>
       </main>

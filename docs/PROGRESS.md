@@ -95,7 +95,7 @@ Built, frontend only: the shop (`site.html`, `src/site.ts`, `src/products.ts`), 
 
 Verified on 2026-12-30 in Chrome, on a separate Compose project: 30 simulated visits, 30 records in the
 CRM; a click in one tab appears on the heatmap of the other in 0.3 s and is not counted twice; no console
-error. 9 frontend tests.
+error. The Activities page of the CRM shows the heatmap in a frame. 10 frontend tests.
 
 Known limits: simulated visits only; the 200 latest notes are read; each order creates a new customer;
 no consent banner; clicks may move if the HTML of the shop changes.
