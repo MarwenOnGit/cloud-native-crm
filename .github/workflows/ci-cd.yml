@@ -71,6 +71,12 @@ jobs:
         with: { version: 0.12.5, enable-cache: true }
       - uses: helm/kind-action@v1.15.2
         with: { version: v0.32.0, install_only: true }
+      # The images are stored twice, in Docker and in the cluster: the free space is not enough
+      - name: Remove unused tools of the GitHub machine
+        run: |
+          nproc; df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
       - name: Deploy to a temporary Kubernetes cluster
         run: ./scripts/k8s-up.sh
       - name: Test the deployment
