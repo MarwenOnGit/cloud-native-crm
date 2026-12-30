@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Vitrine de démonstration</title>
+    <style>
+      body { margin: 0; font: 18px/1.6 system-ui, sans-serif; color: #17212b; background: #fff; }
+      section { min-height: 80vh; padding: 10vh max(24px, calc(50vw - 340px)); }
+      section:nth-of-type(even) { background: #f4f6f8; }
+      h1, h2 { line-height: 1.2; }
+      a, button { color: #1b64be; }
+      label { display: block; margin: 16px 0; }
+      input, textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px; font: inherit; }
+      button { padding: 10px 20px; font: inherit; color: #fff; background: #1b64be; border: 0; cursor: pointer; }
+      button:disabled { opacity: 0.5; }
+      small { display: block; margin: 16px 0; color: #5a6672; }
+    </style>
+  </head>
+  <body>
+    <section id="accueil">
+      <h1>Votre équipe commerciale, enfin organisée</h1>
+      <p>Un CRM simple, sa mise en place et la formation de vos équipes.</p>
+      <p><a href="#contact">Demander une démonstration</a></p>
+      <small>Entreprise fictive : site de démonstration d'un projet académique.</small>
+    </section>
+    <section id="licences">
+      <h2>Licences CRM</h2>
+      <p>Clients, contacts, affaires et activités au même endroit.</p>
+    </section>
+    <section id="migration">
+      <h2>Migration de données</h2>
+      <p>Nous reprenons vos fichiers clients existants.</p>
+    </section>
+    <section id="formation">
+      <h2>Formation</h2>
+      <p>Vos équipes apprennent sur leurs propres données.</p>
+    </section>
+    <section id="contact">
+      <h2>Nous contacter</h2>
+      <form>
+        <label>Entreprise <input name="name" required maxlength="200" autocomplete="organization" /></label>
+        <label>E-mail <input name="email" type="email" required autocomplete="email" /></label>
+        <label>Message <textarea name="message" rows="4" maxlength="2000"></textarea></label>
+        <small>
+          Ce site mesure, dans votre navigateur, le temps passé sur chaque partie et la campagne qui vous a
+          amené. Ces mesures ne sont transmises qu'avec ce formulaire.
+        </small>
+        <button>Envoyer</button>
+        <p role="status"></p>
+      </form>
+    </section>
+    <script type="module" src="/src/site.ts"></script>
+  </body>
+</html>

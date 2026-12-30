@@ -33,6 +33,14 @@ docker compose up --build --wait        # http://localhost:8080
 docker compose run --rm seed            # optional demo data
 ```
 
+The same frontend serves a showcase website at `/site.html`. It measures the visit in the browser:
+the campaign (`?utm_campaign=facebook`) and the seconds spent on each section. The contact form sends
+them to the CRM as a new customer and an activity. Simulated visitors, which add test leads:
+
+```bash
+uv run --all-packages --with playwright==1.66.1 python scripts/bots.py http://127.0.0.1:8080 10
+```
+
 | Task | Command |
 |---|---|
 | State of the containers | `docker compose ps` |
