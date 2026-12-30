@@ -14,7 +14,7 @@ import httpx
 from playwright.sync_api import sync_playwright
 
 CAMPAIGNS = ["facebook", "google-ads", "newsletter"]
-PRODUCTS = 12
+PRODUCTS = 26  # cards with an "Add to cart" button
 
 
 def activities(url: str) -> int:
@@ -37,19 +37,23 @@ def main(url: str = "http://127.0.0.1:8080", visitors: str = "30") -> None:
             page.goto(f"{url}/site.html?utm_campaign={campaign}", wait_until="networkidle")
             bought = False
             for product in pick.choices(range(PRODUCTS), interest, k=pick.randrange(2, 6)):
-                article = page.locator("article").nth(product)
-                spot = {"x": pick.randrange(20, 180), "y": pick.randrange(20, 120)}
-                article.click(position=spot)
+                card = page.locator("[data-product]:has(button)").nth(product)
+                box = card.bounding_box()
+                spot = {
+                    "x": box["width"] * pick.uniform(0.1, 0.9),
+                    "y": box["height"] * pick.uniform(0.1, 0.45),
+                }
+                card.click(position=spot)
                 page.wait_for_timeout(pick.randrange(200, 600))
                 if pick.random() < appeal[product]:
-                    article.get_by_role("button").click()
+                    card.get_by_role("button").click()
                     bought = True
             if bought and pick.random() < 0.8:
-                page.get_by_label("Nom").fill(f"Simulated visitor {number}")
-                page.get_by_label("E-mail").fill(f"visitor{number}@website.example")
-                page.get_by_role("button", name="Commander").click()
+                page.locator("form").get_by_label("Name").fill(f"Simulated visitor {number}")
+                page.locator("form").get_by_label("Email").fill(f"visitor{number}@website.example")
+                page.get_by_role("button", name="Order", exact=True).click()
                 # Fails when the CRM did not accept the order
-                page.get_by_text("Merci, votre commande est enregistrée.").wait_for()
+                page.get_by_text("Thank you, your order is recorded.").wait_for()
                 orders[campaign] += 1
             page.goto("about:blank")  # leaves the shop: a visit without order is sent now
             page.wait_for_timeout(200)

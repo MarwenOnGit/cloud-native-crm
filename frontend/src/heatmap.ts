@@ -55,14 +55,14 @@ export function showHeatmap() {
     for (const section of document.querySelectorAll('section'))
       section.dataset.seconds = `${visits.reduce((sum, v) => sum + (v.seconds[section.id] ?? 0), 0)} s`
     legend.textContent =
-      problem || `${clicks.length} clics : ${sent.length} visites enregistrées, et la visite en cours`
+      problem || `${clicks.length} clicks: ${sent.length} recorded visits, and the one in progress`
   }
   async function load() {
     try {
       sent = await loadVisits()
       problem = ''
     } catch {
-      problem = 'Le CRM ne répond pas.'
+      problem = 'The CRM does not answer.'
     }
     refresh()
   }

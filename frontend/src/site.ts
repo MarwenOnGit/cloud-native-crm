@@ -7,7 +7,7 @@ import { write, type Click } from './visits'
 
 const MAX_CLICKS = 100 // the notes of an activity are limited to 5,000 characters
 
-const prices = new Map(Object.values(PRODUCTS).flatMap((list) => list.map(([name, , price]) => [name, price])))
+const prices = new Map(Object.values(PRODUCTS).flatMap((list) => list))
 
 const params = new URLSearchParams(location.search)
 const heatmap = params.has('heatmap') // looking at the results is not a visit
@@ -20,32 +20,32 @@ const visit = {
   cart: (saved.cart ?? {}) as Record<string, number>,
 }
 const save = () => localStorage.setItem('visit', JSON.stringify(visit))
-const total = () => Object.entries(visit.cart).reduce((sum, [name, n]) => sum + n * (prices.get(name) ?? 0), 0)
+const total = () =>
+  Number(Object.entries(visit.cart).reduce((sum, [name, n]) => sum + n * (prices.get(name) ?? 0), 0).toFixed(2))
 
 function showCart() {
   const lines = Object.entries(visit.cart)
   // Text only: the heatmap finds elements by their position, so none may come or go
   document.querySelector('#order')!.textContent = lines.length
-    ? `${lines.map(([name, n]) => `${name} ×${n}`).join(', ')} : ${total()} TND`
-    : 'Votre panier est vide.'
-  document.querySelector('.cart')!.textContent = `Panier : ${lines.reduce((sum, [, n]) => sum + n, 0)}`
+    ? `${lines.map(([name, n]) => `${name} ×${n}`).join(', ')}: USD ${total()}`
+    : 'Your cart is empty.'
+  document.querySelector('#cart')!.textContent = `My cart: ${lines.reduce((sum, [, n]) => sum + n, 0)}`
 }
 
-for (const [section, products] of Object.entries(PRODUCTS)) {
-  const grid = document.createElement('div')
-  grid.className = 'products'
-  for (const [name, picture, price] of products) {
-    const card = document.createElement('article')
-    card.innerHTML = `<p class="picture" aria-hidden="true">${picture}</p><h3>${name}</h3><p>${price} TND</p>
-      <button type="button" aria-label="Ajouter au panier : ${name}">Ajouter au panier</button>`
-    card.querySelector('button')!.onclick = () => {
-      visit.cart[name] = (visit.cart[name] ?? 0) + 1
-      save()
-      showCart()
-    }
-    grid.append(card)
+for (const card of document.querySelectorAll<HTMLElement>('[data-product]')) {
+  if (card.closest('#deals')) continue // no price there: the same products are sold further down
+  const name = card.dataset.product!
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'mt-2 block text-xs font-medium text-blue-600 hover:underline'
+  button.textContent = 'Add to cart'
+  button.setAttribute('aria-label', `Add to cart: ${name}`)
+  button.onclick = () => {
+    visit.cart[name] = (visit.cart[name] ?? 0) + 1
+    save()
+    showCart()
   }
-  document.getElementById(section)!.append(grid)
+  card.querySelector('p')!.parentElement!.append(button)
 }
 document.querySelector<HTMLButtonElement>('#empty')!.onclick = () => {
   visit.cart = {}
@@ -80,7 +80,7 @@ document.addEventListener('click', (event) => {
 function activity(kind: 'visit' | 'order', customer_id: string) {
   const products: Record<string, number> = {}
   for (const [section, index] of visit.clicks) {
-    const name = elements(section)[index]?.closest('article')?.querySelector('h3')?.textContent
+    const name = elements(section)[index]?.closest<HTMLElement>('[data-product]')?.dataset.product
     if (name) products[name] = (products[name] ?? 0) + 1
   }
   const bought = kind === 'order'
@@ -125,7 +125,7 @@ let customer: Entity | undefined // kept when only the second call fails, so a r
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
   if (!Object.keys(visit.cart).length) {
-    status.textContent = 'Votre panier est vide.'
+    status.textContent = 'Your cart is empty.'
     return
   }
   const { name, email } = Object.fromEntries(new FormData(form)) as Record<string, string>
@@ -139,9 +139,9 @@ form.addEventListener('submit', async (event) => {
     forget()
     showCart()
     form.reset()
-    status.textContent = 'Merci, votre commande est enregistrée.'
+    status.textContent = 'Thank you, your order is recorded.'
   } catch {
-    status.textContent = "L'envoi a échoué. Réessayez dans un instant."
+    status.textContent = 'Sending failed. Try again in a moment.'
   } finally {
     button.disabled = false
   }

@@ -42,9 +42,10 @@ export function App() {
                     title="Heatmap of the shop"
                     src="/site.html?heatmap"
                     // Start at the products. An anchor in the address would scroll the CRM too.
-                    onLoad={({ currentTarget: { contentWindow: shop } }) =>
-                      shop?.scrollTo(0, shop.document.getElementById('electronique')?.offsetTop ?? 0)
-                    }
+                    onLoad={({ currentTarget: { contentWindow: shop } }) => {
+                      const deals = shop?.document.getElementById('deals')?.offsetTop ?? 0
+                      shop?.scrollTo(0, deals - (shop.document.querySelector('header')?.offsetHeight ?? 0))
+                    }}
                   />
                 </section>
                 <ResourceList key="activities" config={activities} />

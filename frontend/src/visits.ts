@@ -10,7 +10,7 @@ export interface Visit {
   clicks: Click[]
   products: Counts // clicks by product
   order: Counts // quantities; empty when the visitor did not buy
-  total: number // dinars
+  total: number // US dollars
 }
 
 const counts = (values: Counts, sign = ' ') =>
@@ -24,7 +24,7 @@ export function write(visit: Visit): string {
     `Read (s): ${counts(visit.seconds)}`,
     `Products: ${counts(visit.products)}`,
     `Order: ${counts(visit.order, ' ×')}`,
-    `Total: ${visit.total} TND`,
+    `Total: ${visit.total} USD`,
     `Clicks: ${visit.clicks.map(([section, index, x, y]) => `${section}.${index} ${x} ${y}`).join(', ')}`,
   ].join(' | ')
 }
@@ -44,7 +44,7 @@ export function read(notes: string): Visit {
     seconds: numbers('Read (s)'),
     products: numbers('Products'),
     order: numbers('Order'),
-    total: parseInt(fields.get('Total') ?? '') || 0,
+    total: parseFloat(fields.get('Total') ?? '') || 0,
     clicks: list('Clicks').flatMap((item) => {
       const [, section, ...n] = item.match(/^(\w+)\.(\d+) (\d+) (\d+)$/) ?? []
       return section ? [[section, ...n.map(Number)] as Click] : []

@@ -93,12 +93,15 @@ Built, frontend only: the shop (`site.html`, `src/site.ts`, `src/products.ts`), 
 (`src/visits.ts`), the heatmap (`src/heatmap.ts`), the Marketing page (`src/marketing.ts`,
 `pages/Marketing.tsx`), and simulated visitors (`scripts/bots.py`).
 
-Verified on 2026-12-30 in Chrome, on a separate Compose project: 30 simulated visits, 30 records in the
+Verified on 2026-12-30 in Chrome, on a separate Compose project: 25 simulated visits, 25 records in the
 CRM; a click in one tab appears on the heatmap of the other in 0.3 s and is not counted twice; no console
-error. The Activities page of the CRM shows the heatmap in a frame. 10 frontend tests.
+error. The Activities page of the CRM shows the heatmap in a frame. 11 frontend tests.
+The page of the shop is a marketplace layout made with Tailwind, bundled with its fonts, icons and pictures:
+it loads nothing from another website.
 
 Known limits: simulated visits only; the 200 latest notes are read; each order creates a new customer;
-no consent banner; clicks may move if the HTML of the shop changes.
+no consent banner; the search, login, quote and newsletter
+fields of the shop are only decoration; its layout is made for a computer screen; clicks may move if the HTML of the shop changes.
 
 ## Review of priced outages and releases - done
 Found by trying to break them; each was reproduced by a failing test before the fix:
