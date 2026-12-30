@@ -1,0 +1,11 @@
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},x=1cm,y=1cm,
+  p/.style={draw=accent,fill=accentclair,minimum width=27mm,minimum height=7mm},m/.style={font=\scriptsize,above,inner sep=1.5pt}]
+  \foreach \x/\n in {0/Navigateur,4.6/gateway,9.2/deal-service,13.8/customer-service}{
+    \node[p] at (\x,0) {\n}; \draw[gris,densely dashed] (\x,-.35)--(\x,-5.3);}
+  \draw[->] (0,-.9)--node[m]{POST /api/deals}(4.6,-.9);
+  \draw[->] (4.6,-1.4)--node[m]{POST /deals}(9.2,-1.4);
+  \draw[->] (9.2,-1.9)--node[m]{GET /customers/\{id\}}(13.8,-1.9);
+  \draw[->,accent,thick] (9.2,-2.9)--node[m,pos=.75]{client actif : \textbf{201}, affaire créée}(0,-2.9);
+  \draw[->,gris,thick] (9.2,-3.8)--node[m,pos=.75]{client absent ou archivé : \textbf{422}}(0,-3.8);
+  \draw[->,alerte,thick] (9.2,-4.7)--node[m,pos=.75]{customer-service ne répond pas : \textbf{503}}(0,-4.7);
+\end{tikzpicture}

@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+  b/.style={draw=accent,fill=white,rounded corners=1.5pt,minimum height=9mm,minimum width=33mm,align=center}]
+  \node[b] (p) at (0,0) {push ou\\pull request};
+  \node[b] (a) at (4.6,1.95) {\textbf{backend}\\lint, tests, PostgreSQL};
+  \node[b] (c) at (4.6,.65) {\textbf{frontend}\\lint, tests, build};
+  \node[b] (d) at (4.6,-.65) {\textbf{configuration}\\YAML, scripts, alertes};
+  \node[b] (e) at (4.6,-1.95) {\textbf{images}\\Compose complet};
+  \node[b,fill=accent,text=white] (k) at (9.2,0) {\textbf{deploy}\\cluster kind temporaire\\+ version défectueuse};
+  \node[b,dashed,minimum width=24mm] (r) at (13.1,0) {\textbf{publish}\\désactivé\\par défaut};
+  \foreach \n in {a,c,d,e}{\draw[->] (p.east)--(\n.west);\draw[->] (\n.east)--(k.west);}
+  \draw[->,dashed] (k)--(r);
+  \node[font=\small\bfseries,text=accent] at (4.6,2.9) {Intégration continue};
+  \node[font=\small\bfseries,text=accent] at (11.6,2.9) {Livraison continue};
+\end{tikzpicture}

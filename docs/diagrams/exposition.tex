@@ -1,0 +1,8 @@
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+  b/.style={draw=accent,fill=white,rounded corners=1.5pt,minimum height=11mm,minimum width=36mm,align=center}]
+  \node[b] (d) at (0,1.1) {deal-service publie\\la valeur des affaires};
+  \node[b] (g) at (0,-1.1) {gateway compte\\les appels en échec};
+  \node[b,fill=accent,text=white] (p) at (5.6,0) {Prometheus\\valeur $\times$ part en échec};
+  \node[b,draw=alerte,fill=alerte!12,line width=1pt] (x) at (11.2,0) {\textbf{dinars exposés}\\alerte au-delà de 5\,000};
+  \draw[->] (d)--(p); \draw[->] (g)--(p); \draw[->] (p)--(x);
+\end{tikzpicture}

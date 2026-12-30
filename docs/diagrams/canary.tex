@@ -1,0 +1,15 @@
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+  b/.style={draw=accent,fill=white,rounded corners=1.5pt,minimum height=9mm,minimum width=27mm,align=center},l/.style={font=\scriptsize,align=center}]
+  \node[b] (s) at (0,0) {Service\\deal-service};
+  \node[b,fill=accentclair] (a) at (4.6,1.5) {pod stable};
+  \node[b,fill=accentclair] (c) at (4.6,.3) {pod stable};
+  \node[b,draw=alerte,fill=alerte!12,dashed,line width=1pt] (n) at (4.6,-1.4) {pod canary\\nouvelle version};
+  \node[b] (p) at (9,0) {Prometheus\\compare};
+  \node[b,fill=accent,text=white] (r) at (13.2,0) {release.py\\décide};
+  \draw[->] (s)--(a.west); \draw[->] (s)--(c.west); \draw[->,alerte] (s)--(n.west);
+  \draw[->,gris] (a.east)--(p); \draw[->,gris] (c.east)--(p); \draw[->,gris] (n.east)--(p);
+  \draw[->] (p)--(r);
+  \node[l] (o) at (13.2,1.6) {\textbf{promue}\\tous les pods changent};
+  \node[l,text=alerte] (k) at (13.2,-1.6) {\textbf{annulée}\\le canary est supprimé};
+  \draw[->] (r)--(o); \draw[->,alerte] (r)--(k);
+\end{tikzpicture}

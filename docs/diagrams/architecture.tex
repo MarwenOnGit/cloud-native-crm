@@ -1,0 +1,27 @@
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+  b/.style={draw=accent,fill=white,rounded corners=1.5pt,minimum height=8mm,minimum width=24mm,align=center},
+  db/.style={draw=accent,fill=accentclair,cylinder,shape border rotate=90,aspect=.18,minimum height=9mm,minimum width=20mm,align=center,font=\scriptsize}]
+  \node[b] (nav) at (0,0) {Navigateur};
+  \node[b] (ing) at (0,-1.6) {Traefik\\Ingress};
+  \node[b] (fr) at (-4.6,-1.6) {frontend\\React};
+  \node[b,fill=accent,text=white] (gw) at (0,-3.3) {gateway};
+  \node[b] (cu) at (-5.4,-5.3) {customer};
+  \node[b] (co) at (-1.8,-5.3) {contact};
+  \node[b] (de) at (1.8,-5.3) {deal};
+  \node[b] (ac) at (5.4,-5.3) {activity};
+  \foreach \s/\n in {cu/customer,co/contact,de/deal,ac/activity}{
+    \node[db,below=10mm of \s] (d\s) {\n\_db};
+    \draw[->] (\s)--(d\s);
+    \draw[->] (gw)--(\s.north);}
+  \draw[->] (nav)--(ing);
+  \draw[->] (ing)--node[above,font=\scriptsize]{\texttt{/}}(fr);
+  \draw[->] (ing)--node[right,font=\scriptsize]{\texttt{/api}}(gw);
+  \node[b] (pr) at (5.4,-1.6) {Prometheus};
+  \node[b] (gr) at (5.4,0) {Grafana};
+  \draw[->] (gr)--(pr);
+  \draw[->,dashed,gris] (pr)--node[right=2pt,font=\scriptsize]{mesures}(ac);
+  \draw[->,dashed,gris] (pr)--(gw);
+  \begin{scope}[on background layer]
+    \node[fill=black!4,rounded corners,inner sep=3mm,fit=(dcu)(dco)(dde)(dac),label={[font=\scriptsize]below:Un seul serveur PostgreSQL, une base et un utilisateur par service}] {};
+  \end{scope}
+\end{tikzpicture}
