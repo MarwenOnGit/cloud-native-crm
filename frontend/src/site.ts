@@ -63,8 +63,15 @@ document.querySelector<HTMLButtonElement>('#empty')!.onclick = () => {
 }
 showCart()
 
+// Tells Grafana that this page is open, without saying whose it is. The interval is also in its query.
+const present = () => navigator.sendBeacon('/api/presence')
+
 if (heatmap) showHeatmap()
-else save()
+else {
+  save()
+  present()
+  setInterval(present, 5000)
+}
 
 setInterval(() => {
   const section = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section')?.id

@@ -31,7 +31,9 @@ test('an order sends the cart, the campaign and the reading time, and a retry ad
     Response.json({ id: 'a2' }, { status: 201 }),
   ]
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answers.shift()!)
+  navigator.sendBeacon = vi.fn(() => true)
   await import('./site')
+  expect(navigator.sendBeacon).toHaveBeenCalledWith('/api/presence')
   const form = document.querySelector('form')!
   form.querySelector('input')!.value = 'Medina'
 

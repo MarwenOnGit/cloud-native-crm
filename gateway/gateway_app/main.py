@@ -16,6 +16,10 @@ UPSTREAM = Counter(
     "crm_upstream_requests_total", "Calls from the gateway to a service", ["resource", "outcome"]
 )
 
+# Each open page of the shop calls every 5 seconds. A counter, so that replicas can be added up:
+# users now = calls per second x 5
+HEARTBEATS = Counter("crm_shop_heartbeats_total", "Signals from the open pages of the shop")
+
 SERVICES = {
     "customers": os.environ["CUSTOMER_SERVICE_URL"],
     "contacts": os.environ["CONTACT_SERVICE_URL"],
@@ -82,6 +86,11 @@ async def dashboard(request: Request):
         data["recent_activities"] = data["recent_activities"]["items"]
     data["unavailable"] = [name for name in DASHBOARD if data[name] is None]
     return data
+
+
+@app.post("/api/presence", status_code=204)
+async def presence():
+    HEARTBEATS.inc()
 
 
 @app.api_route("/api/{resource}", methods=["GET", "POST"])

@@ -93,3 +93,12 @@ def test_counts_failed_calls_to_a_service(api):
     for _ in range(4):
         client.get("/api/deals")
     assert (count("ok") - ok, count("error") - error) == (2, 2)
+
+
+def test_counts_the_open_pages_of_the_shop(api):
+    def handler(request):
+        raise AssertionError(f"forwarded to {request.url}")
+
+    before = REGISTRY.get_sample_value("crm_shop_heartbeats_total")
+    assert api(handler).post("/api/presence").status_code == 204
+    assert REGISTRY.get_sample_value("crm_shop_heartbeats_total") == before + 1
