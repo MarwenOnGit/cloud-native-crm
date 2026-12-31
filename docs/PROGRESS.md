@@ -131,3 +131,12 @@ the earlier run, with its 5 failed requests; the new one had none.
 - No authentication: do not expose the application to a public network.
 - Alerts are shown in Grafana and Prometheus, not sent to anyone.
 
+
+## Grafana centred on the visitors - done
+The first dashboard opens on the live heatmap of the shop and the number of users on it. The panels and the alert
+in dinars left Grafana; the calculation stays in Prometheus, for `release.py` and `check-monitoring.sh`.
+
+Verified on 2026-12-31 on the cluster, in Chrome: two pages of the shop opened then closed, 0, 2, then 0 users; a
+click appears on the heatmap within a second; deal-service stopped, only `ServiceUnavailable` is shown in Grafana.
+76 backend tests. The screenshots of the first dashboard, the report and slides 10 to 12 follow this change.
+`grafana-release.png` is the earlier capture: only its last row, which has not changed, is used.

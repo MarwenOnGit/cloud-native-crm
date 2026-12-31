@@ -7,6 +7,7 @@ buy, and which advertisement brought them. The CRM turns that into decisions:
 - **Which kind of new product?** Clicks by category.
 - **Which advertisement?** Buyers and sales per visit, by campaign.
 - **What do visitors see?** A heatmap of the clicks, drawn on the shop itself.
+- **Who is there now?** Grafana shows that heatmap live, with the number of users on the shop.
 
 ![The Marketing page, with simulated visits](docs/evidence/screenshots/marketing.png)
 

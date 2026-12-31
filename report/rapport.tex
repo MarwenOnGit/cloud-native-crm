@@ -22,7 +22,7 @@ Une boutique en ligne sait ce qu'elle vend. Elle sait moins bien ce que ses visi
 
 \subsection{Ce qui distingue le projet}
 \begin{encadre}{Des clics aux décisions}
-\textbf{Observer.} La boutique enregistre les clics, le temps passé sur chaque rayon et la publicité d'origine, y compris quand le visiteur repart sans acheter. Une carte de chaleur affiche ces clics sur la boutique elle-même.\par\smallskip
+\textbf{Observer.} La boutique enregistre les clics, le temps passé sur chaque rayon et la publicité d'origine, y compris quand le visiteur repart sans acheter. Une carte de chaleur affiche ces clics sur la boutique elle-même, et Grafana la montre en direct avec le nombre de visiteurs présents.\par\smallskip
 \textbf{Décider.} La page Marketing du CRM compare l'intérêt et les ventes. Elle propose pour chaque produit de le promouvoir, de revoir son prix, de le rendre plus visible ou de ne pas le promouvoir, et classe les campagnes selon leurs ventes par visite.
 \end{encadre}
 
@@ -278,13 +278,25 @@ Règles réseau&PostgreSQL joignable depuis un service, pas depuis l'interface\\
 \end{tabularx}\caption{Supervision, journalisation, observabilité}\end{table}
 
 \subsection{Mesures et tableaux de bord}
-Prometheus interroge toutes les cinq secondes les services, le kubelet (processeur et mémoire), kube-state-metrics (état des déploiements) et postgres-exporter. Grafana est entièrement configuré par des fichiers : deux tableaux de bord sont présents dès le premier démarrage.
+Prometheus interroge toutes les cinq secondes les services, le kubelet (processeur et mémoire), kube-state-metrics (état des déploiements) et postgres-exporter. Grafana est entièrement configuré par des fichiers : deux tableaux de bord sont présents dès le premier démarrage. Le premier s'ouvre sur la boutique : sa carte de chaleur et ses visiteurs. L'état des services, les requêtes et la version en cours de publication viennent ensuite.
 \begin{figure}[H]\centering
-\includegraphics[width=.82\textwidth,trim=0 140 0 0,clip]{../docs/evidence/screenshots/grafana-services.png}
-\caption{Tableau de bord des services}\end{figure}
+\includegraphics[width=.7\textwidth,trim=0 140 0 0,clip]{../docs/evidence/screenshots/grafana-services.png}
+\caption{Tableau de bord principal : la boutique en direct, puis la plateforme. Trois pages ouvertes pour la capture, clics de visites simulées}\end{figure}
 \begin{figure}[H]\centering
-\includegraphics[width=.82\textwidth,trim=0 160 0 0,clip]{../docs/evidence/screenshots/grafana-infrastructure.png}
+\includegraphics[width=.62\textwidth,trim=0 160 0 0,clip]{../docs/evidence/screenshots/grafana-infrastructure.png}
 \caption{Tableau de bord de l'infrastructure et de PostgreSQL}\end{figure}
+
+\subsection{Les visiteurs en direct}\label{sec:direct}
+La carte de chaleur de Grafana est la page \code{?heatmap} de la boutique, dans un cadre. Un clic fait dans un autre onglet du même navigateur y apparaît en moins d'une seconde. Ceux des autres visiteurs arrivent avec leur commande, ou quand ils quittent la boutique.
+
+Pour compter les visiteurs présents, chaque page ouverte de la boutique envoie un signal à la passerelle toutes les cinq secondes (\code{POST /api/presence}). La passerelle ne fait que les compter :
+\begin{center}\textbf{visiteurs présents = signaux reçus par seconde $\times$ 5}\end{center}
+\begin{lstlisting}
+round(5 * sum(rate(crm_shop_heartbeats_total[30s]))) or vector(0)
+\end{lstlisting}
+Un compteur convient à une passerelle qui a plusieurs copies : il suffit de les additionner, sans mémoire partagée. Le calcul porte sur trente secondes, donc une arrivée ou un départ met jusqu'à trente secondes à se voir. Le signal ne contient aucun nom. Il compte des pages et non des personnes : deux onglets comptent pour deux.
+
+Vérification sur le cluster : deux pages ouvertes puis refermées ont donné 0, 2, puis 0 visiteur.
 
 \subsection{Chiffrer une panne}\label{sec:prix}
 \begin{figure}[H]\centering
@@ -316,14 +328,14 @@ Trois difficultés sont cachées dans cette formule. D'abord, un service arrêt�
 \end{lstlisting}
 {\small\color{gris} Extrait de \code{monitoring/prometheus/rules.yaml}. Ces règles ont leurs propres tests, dans \code{rules.test.yaml}.}
 
-Ce montant est une exposition, pas une perte : les affaires existent toujours, mais personne ne peut les faire avancer. Il ne couvre que les affaires, seul module qui a une valeur en dinars.
+Ce montant est une exposition, pas une perte : les affaires existent toujours, mais personne ne peut les faire avancer. Il ne couvre que les affaires, seul module qui a une valeur en dinars. Il se lit dans Prometheus et dans les décisions du script de publication (section~\ref{sec:canary}) ; Grafana, centré sur les visiteurs, ne l'affiche pas.
 
 \subsection{Démonstration : le service des affaires s'arrête}
 Les montants de cette section et de la suivante ont été mesurés avec un premier jeu de données de démonstration, remplacé depuis par les commandes de la boutique.
 
 \begin{figure}[H]\centering
 \includegraphics[width=.95\textwidth,trim=0 90 0 0,clip]{../docs/evidence/screenshots/grafana-outage.png}
-\caption{La panne vue dans Grafana : le montant exposé et les alertes}\end{figure}
+\caption{La panne vue dans Grafana : l'alerte à droite, le service sans pod en bas}\end{figure}
 \begin{figure}[H]\centering
 \includegraphics[width=.68\textwidth,trim=0 480 0 0,clip]{../docs/evidence/screenshots/app-outage.png}
 \caption{La même panne vue par l'utilisateur : les autres sections restent disponibles}\end{figure}
@@ -331,7 +343,7 @@ Les montants de cette section et de la suivante ont été mesurés avec un premi
 \code{scripts/check-monitoring.sh} arrête le service, attend l'alerte et contrôle le montant. L'alerte \code{DealsExposed} s'est déclenchée après 21 secondes, avec un montant de 152\,800 dinars. Une fois le service relancé, le montant est revenu à zéro et les alertes se sont fermées.
 
 \subsection{Alertes}
-Neuf alertes couvrent l'activité, les services et la base de données. Les trois plus graves sont \code{DealsExposed}, \code{ServiceUnavailable} (plus aucun pod disponible) et \code{DatabaseDown}. Elles s'affichent dans Grafana et Prometheus ; aucun message n'est envoyé, car Alertmanager n'est pas installé. La démarche pour enquêter sur un service en panne est décrite dans \code{docs/MONITORING.md}.
+Neuf alertes couvrent l'activité, les services et la base de données. Les trois plus graves sont \code{DealsExposed}, \code{ServiceUnavailable} (plus aucun pod disponible) et \code{DatabaseDown}. Elles s'affichent dans Prometheus et, sauf \code{DealsExposed}, dans Grafana ; aucun message n'est envoyé, car Alertmanager n'est pas installé. La démarche pour enquêter sur un service en panne est décrite dans \code{docs/MONITORING.md}.
 
 \section{Des versions qui s'annulent seules}\label{sec:canary}
 \subsection{Le problème}
@@ -411,7 +423,7 @@ Chaque tâche appelle un script du dépôt. Les mêmes commandes s'exécutent do
 \begin{table}[H]\centering\small
 \begin{tabularx}{\textwidth}{@{}P{44mm}r Y@{}}\toprule
 \textbf{Niveau}&\textbf{Tests}&\textbf{Ce qui est vérifié}\\\midrule
-Code commun et passerelle&19&Journaux, mesures, délais, pannes d'un service\\
+Code commun et passerelle&20&Journaux, mesures, délais, pannes d'un service, visiteurs présents\\
 Quatre services&35&Chaque opération, sur un vrai PostgreSQL\\
 À travers la passerelle&6&Les services réels ensemble, dont l'arrêt de l'un d'eux\\
 Décision de publication&15&Annuler, attendre ou promouvoir, selon les mesures\\
@@ -442,6 +454,7 @@ Le deuxième problème a demandé le plus de travail. À charge constante, il n'
 \section{Résultats}
 \begin{itemize}
 \item Chaque visite simulée de la boutique est arrivée dans le CRM, avec ou sans achat, et la page Marketing en tire une suggestion par produit.
+\item Grafana montre en direct la carte de chaleur et le nombre de visiteurs présents.
 \item L'application complète démarre avec une commande, sur Docker comme sur Kubernetes.
 \item Une mise à jour, un retour arrière et la perte d'un pod n'ont provoqué aucun échec visible lors de la vérification finale.
 \item Une panne est chiffrée et signalée en 21 secondes.
@@ -462,6 +475,7 @@ Le script de publication tourne sur le poste de l'opérateur&Un contrôleur dans
 Les alertes ne sont pas envoyées&Alertmanager, vers un courriel ou une messagerie\\
 Les affaires d'un client archivé restent comptées&Les exclure du total\\
 Les visites sont simulées, et la page Marketing lit les 200 dernières&De vrais visiteurs, avec leur consentement, et un service de collecte dédié\\
+Le nombre de visiteurs compte les pages ouvertes&Un identifiant de visite, avec le consentement du visiteur\\
 Chaque commande crée un nouveau client&Rechercher d'abord un client existant\\\bottomrule
 \end{tabularx}\caption{Limites connues}\end{table}
 
