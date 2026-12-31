@@ -1,7 +1,7 @@
 {
   "uid": "crm-services",
   "title": "CRM services",
-  "description": "What users and the business feel",
+  "description": "What visitors do on the shop, and whether the platform follows",
   "tags": [
     "crm"
   ],
@@ -19,7 +19,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Business impact",
+      "title": "Shop, live",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -30,23 +30,39 @@
       "panels": []
     },
     {
+      "id": 16,
+      "type": "text",
+      "title": "Where visitors click: live heatmap of the shop",
+      "description": "",
+      "gridPos": {
+        "h": 20,
+        "w": 18,
+        "x": 0,
+        "y": 1
+      },
+      "options": {
+        "mode": "html",
+        "content": "<iframe src=\"http://localhost:8081/site.html?heatmap#deals\" title=\"Heatmap of the shop\" style=\"width:160%;height:160%;border:0;transform:scale(.625);transform-origin:0 0\"></iframe>"
+      }
+    },
+    {
       "id": 2,
       "type": "stat",
-      "title": "Exposed now",
-      "description": "Value of the open deals that cannot be worked on: open deals x share of failing deal calls",
+      "title": "Users on the shop now",
+      "description": "Open pages of the shop. Takes up to 30 seconds to follow an arrival or a departure",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 0,
+        "h": 5,
+        "w": 6,
+        "x": 18,
         "y": 1
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: TND",
+          "unit": "short",
           "custom": {},
           "color": {
             "mode": "thresholds"
@@ -56,16 +72,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "blue",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "red",
-                "value": 5000
               }
             ]
           }
@@ -91,57 +99,54 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "crm:exposed_tnd",
+          "expr": "round(5 * sum(rate(crm_shop_heartbeats_total[30s]))) or vector(0)",
           "legendFormat": ""
         }
       ]
     },
     {
-      "id": 3,
-      "type": "stat",
-      "title": "Open deals",
-      "description": "Last known value when deal-service is down",
+      "id": 7,
+      "type": "timeseries",
+      "title": "Users on the shop",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 5,
-        "x": 5,
-        "y": 1
+        "h": 7,
+        "w": 6,
+        "x": 18,
+        "y": 6
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: TND",
-          "custom": {},
-          "color": {
-            "mode": "thresholds"
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "showPoints": "never",
+            "spanNulls": false
           },
-          "decimals": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          }
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "min": 0,
+          "decimals": 0
         },
         "overrides": []
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
         },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value"
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
@@ -150,10 +155,68 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "crm:open_deals_tnd",
-          "legendFormat": ""
+          "expr": "round(5 * sum(rate(crm_shop_heartbeats_total[30s]))) or vector(0)",
+          "legendFormat": "Users"
         }
       ]
+    },
+    {
+      "id": 6,
+      "type": "alertlist",
+      "title": "Alerts",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 13
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {},
+          "color": {
+            "mode": "palette-classic-by-name"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "viewMode": "list",
+        "maxItems": 10,
+        "sortOrder": 1,
+        "groupMode": "default",
+        "groupBy": [],
+        "alertName": "",
+        "dashboardAlerts": false,
+        "alertInstanceLabelFilter": "{alertname!=\"DealsExposed\"}",
+        "datasource": "Prometheus",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": false,
+          "normal": false,
+          "error": true
+        }
+      },
+      "targets": []
+    },
+    {
+      "id": 17,
+      "type": "row",
+      "title": "Platform",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "panels": []
     },
     {
       "id": 4,
@@ -166,9 +229,9 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 10,
-        "y": 1
+        "w": 5,
+        "x": 0,
+        "y": 22
       },
       "fieldConfig": {
         "defaults": {
@@ -233,9 +296,9 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 14,
-        "y": 1
+        "w": 5,
+        "x": 0,
+        "y": 26
       },
       "fieldConfig": {
         "defaults": {
@@ -285,107 +348,6 @@
       ]
     },
     {
-      "id": 6,
-      "type": "alertlist",
-      "title": "Alerts",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 12,
-        "w": 6,
-        "x": 18,
-        "y": 1
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {},
-          "color": {
-            "mode": "palette-classic-by-name"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "viewMode": "list",
-        "maxItems": 10,
-        "sortOrder": 1,
-        "groupMode": "default",
-        "groupBy": [],
-        "alertName": "",
-        "dashboardAlerts": false,
-        "alertInstanceLabelFilter": "",
-        "datasource": "Prometheus",
-        "stateFilter": {
-          "firing": true,
-          "pending": true,
-          "noData": false,
-          "normal": false,
-          "error": true
-        }
-      },
-      "targets": []
-    },
-    {
-      "id": 7,
-      "type": "timeseries",
-      "title": "Dinars exposed",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 9,
-        "x": 0,
-        "y": 5
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: TND",
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 20,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
-          },
-          "min": 0,
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "crm:exposed_tnd",
-          "legendFormat": "Exposed"
-        }
-      ]
-    },
-    {
       "id": 8,
       "type": "timeseries",
       "title": "Available pods",
@@ -396,9 +358,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 9,
-        "x": 9,
-        "y": 5
+        "w": 19,
+        "x": 5,
+        "y": 22
       },
       "fieldConfig": {
         "defaults": {
@@ -555,7 +517,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 30
       },
       "panels": []
     },
@@ -572,7 +534,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 14
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -702,7 +664,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 14
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -832,7 +794,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 14
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -958,7 +920,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 39
       },
       "panels": []
     },
@@ -975,7 +937,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 23
+        "y": 40
       },
       "fieldConfig": {
         "defaults": {
@@ -1060,7 +1022,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 23
+        "y": 40
       },
       "fieldConfig": {
         "defaults": {

@@ -15,15 +15,20 @@
 | Each backend, `/metrics` | Requests, errors, response times, running version |
 | deal-service | `crm_deals_value_tnd`: value of the deals by stage |
 | gateway | `crm_upstream_requests_total`: calls to each service, failed or not, counted by the caller |
+| gateway | `crm_shop_heartbeats_total`: one signal every 5 seconds from each open page of the shop. Calls per second x 5 = users now, up to 30 seconds late |
 | kubelet | CPU and memory of every container |
 | kube-state-metrics | Available replicas, restarts, autoscalers |
 | postgres-exporter | Connections, transactions, cache, size |
 
-Dashboards: **CRM services** (business impact, requests, release in progress) and **CRM
+Dashboards: **CRM services** (the shop live: heatmap and users on the page; then the platform, requests,
+release in progress) and **CRM
 infrastructure and database**. They are files in `monitoring/grafana/dashboards/`; change them there,
 not in Grafana.
 
 ## The price of an outage
+
+Read it in Prometheus (`crm:exposed_tnd`) and in the decisions of `release.py`. Grafana does not show it: its
+first dashboard is about the visitors.
 
 ```
 dinars exposed = last known value of open deals x share of the work on deals that fails
@@ -49,7 +54,7 @@ and their tests in `rules.test.yaml`.
 
 ## Alerts
 
-Read them in Grafana (first dashboard) or at http://localhost:9090/alerts. Nothing is sent by email:
+Read them at http://localhost:9090/alerts, or in Grafana (first dashboard, all but `DealsExposed`). Nothing is sent by email:
 there is no Alertmanager.
 
 | Alert | Fires when | Severity |
@@ -67,7 +72,7 @@ there is no Alertmanager.
 ## Investigate an unhealthy service
 
 1. **Which one?** Grafana, "CRM services": the failing service stands out in *Available pods* or
-   *Error rate*. *Exposed now* says how urgent it is.
+   *Error rate*.
 2. **No pod at all?** `kubectl --context kind-crm -n crm describe deployment <service>`, then
    `describe pod`: the events say why.
 3. **Pods running but errors?** Find a failed request and its ID:

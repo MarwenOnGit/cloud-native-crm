@@ -194,6 +194,7 @@ Each service publishes OpenAPI docs at `/docs`.
 | `DELETE /{resource}/{id}` | 204 |
 | `GET /{resource}/stats` | Totals for the dashboard (customers, deals, activities) |
 | `GET /api/dashboard` | Gateway only |
+| `POST /api/presence` | 204, gateway only: a page of the shop is open |
 
 | Resource | Fields | List filters |
 |---|---|---|

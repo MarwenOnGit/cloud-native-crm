@@ -28,6 +28,8 @@ spec:
             - { name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES, value: "false" }
             - { name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true" }
             - { name: GF_NEWS_NEWS_FEED_ENABLED, value: "false" }
+            # Lets a text panel hold the frame of the heatmap. Only the administrator can write one.
+            - { name: GF_PANELS_DISABLE_SANITIZE_HTML, value: "true" }
             - { name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /var/lib/grafana-dashboards/services.json }
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom: { secretKeyRef: { name: grafana-admin, key: password } }

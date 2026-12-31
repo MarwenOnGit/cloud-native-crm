@@ -32,7 +32,14 @@ def wait_for(query: str) -> None:
 def main(what: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome")
+        # One process for a page and its frames: otherwise the heatmap ignores the scale factor
+        browser = playwright.chromium.launch(
+            channel="chrome",
+            args=[
+                "--disable-features=IsolateOrigins,site-per-process",
+                "--disable-site-isolation-trials",
+            ],
+        )
 
         def shot(name: str, url: str, height: int, text: str, settle: float = 2) -> None:
             page = browser.new_page(
@@ -53,18 +60,24 @@ def main(what: str) -> None:
                 customer = httpx.get(f"{APP}/api/customers?q=medina").json()["items"][0]["id"]
                 shot("app-customer", f"{APP}/customers/{customer}", 980, "Pays the invoice")
             case "normal":
-                shot("grafana-services", SERVICES + "10m", 1340, "Business impact", 8)
+                visitors = browser.new_context()
+                # Without the record of anonymous visitors, these pages leave no visit in the CRM
+                visitors.route("**/api/customers*", lambda route: route.abort())
+                for _ in range(3):
+                    visitors.new_page().goto(f"{APP}/site.html")
+                time.sleep(40)
+                shot("grafana-services", SERVICES + "10m", 1340, "Shop, live", 8)
                 shot("grafana-infrastructure", INFRASTRUCTURE + "10m", 1320, "PostgreSQL", 8)
             case "outage":
                 wait_for('ALERTS{alertname="DealsExposed", alertstate="firing"}')
                 wait_for('ALERTS{alertname="ServiceUnavailable", alertstate="firing"}')
                 time.sleep(20)
                 shot("app-outage", APP, 960, "Recent activities")
-                shot("grafana-outage", SERVICES + "5m", 620, "Business impact", 8)
+                shot("grafana-outage", SERVICES + "5m", 1240, "Shop, live", 8)
             case "release":
                 wait_for('app:http_errors:ratio1m{app="deal-service", track="canary"} > 0.1')
                 time.sleep(10)
-                shot("grafana-release", SERVICES + "3m", 1340, "Business impact", 8)
+                shot("grafana-release", SERVICES + "3m", 1340, "Shop, live", 8)
             case _:
                 sys.exit(__doc__)
         browser.close()
